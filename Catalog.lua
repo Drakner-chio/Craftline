@@ -15,15 +15,16 @@ local BY_CLASS = { [0] = "consumable", [1] = "container", [2] = "weapon", [4] = 
 function Cat.Info(key, def)
     def = def or ns.Data.Def(key)
     if not def then return "?", nil, 1, nil end
-    local name, icon, quality, class, level, subclass
+    local name, icon, quality, class, level, subclass, equipLoc
     if def.item then
         local _
         name, quality, _, level = ns.ItemInfo(def.item)
-        icon, class, subclass = ns.ItemInstant(def.item)
+        icon, class, subclass, equipLoc = ns.ItemInstant(def.item)
+        if equipLoc == "" or equipLoc == "INVTYPE_NON_EQUIP_IGNORE" or equipLoc == "INVTYPE_NON_EQUIP" then equipLoc = nil end
     elseif def.spell then
         name, icon = ns.SpellInfo(def.spell)
     end
-    return name or def.name or "?", icon or def.icon, quality or 1, class, level, subclass
+    return name or def.name or "?", icon or def.icon, quality or 1, class, level, subclass, equipLoc
 end
 
 function Cat.Category(key, def)
@@ -53,7 +54,9 @@ function Cat.Popularity()
 end
 
 -- Products after filters. filter = { category, prof, search, prime, mine, sort ("name" | "popular" | "price"),
---   qualities = { [q] = true }, levelMin, levelMax, subclass ("class:sub"), maxCost (copper), haveMats }
+--   qualities = { [q] = true }, levelMin, levelMax, subclass ("class:sub"), maxCost (copper), haveMats,
+--   slot (equip slot, robes count as chest), wearable (the player's class and level can use it),
+--   crafter (account) }
 -- Works without a group too: everything Craftline remembers is in the list.
 -- Level filters skip enchants and items the game hasn't loaded yet (they
 -- show up once it has).
@@ -66,7 +69,8 @@ function Cat.List(filter)
     for key in pairs(ns.Data.AllKeys()) do
         local def = ns.Data.Def(key)
         if def then
-            local name, icon, quality, class, level, subclass = Cat.Info(key, def)
+            local name, icon, quality, class, level, subclass, equipLoc = Cat.Info(key, def)
+            local slot = Cat.SLOT_GROUP[equipLoc] or equipLoc
             local category = Cat.Category(key, def)
             local crafters = ns.Data.Crafters(key)
             local prime = false
@@ -83,6 +87,9 @@ function Cat.List(filter)
                 and (not filter.levelMin or (level and level >= filter.levelMin))
                 and (not filter.levelMax or (level and level <= filter.levelMax))
                 and (not filter.subclass or filter.subclass == sub)
+                and (not filter.slot or filter.slot == slot)
+                and (not filter.wearable or Cat.CanUse(class, subclass, level, equipLoc))
+                and (not filter.crafter or Cat.HasCrafter(crafters, filter.crafter))
                 and (not filter.prof or filter.prof == def.prof)
                 and (not filter.prime or prime)
                 and (not search or name:lower():find(search, 1, true) ~= nil)
@@ -90,7 +97,7 @@ function Cat.List(filter)
                 out[#out + 1] = {
                     key = key, def = def, name = name, icon = icon, quality = quality, category = category,
                     crafters = crafters, prime = prime, mine = mine, popular = popular[key] or 0,
-                    level = level, class = class, subclass = subclass, sub = sub,
+                    level = level, class = class, subclass = subclass, sub = sub, slot = slot,
                 }
             end
         end
@@ -115,6 +122,109 @@ function Cat.List(filter)
         if sort == "price" and a.price ~= b.price then return a.price < b.price end
         if a.name ~= b.name then return a.name < b.name end
         return a.key < b.key
+    end)
+    return out
+end
+
+-- ---------------------------------------------------------------------------
+-- Equip slots, "can I use it", crafters
+-- ---------------------------------------------------------------------------
+-- robes are chest pieces, ranged slots one group
+Cat.SLOT_GROUP = { INVTYPE_ROBE = "INVTYPE_CHEST", INVTYPE_RANGEDRIGHT = "INVTYPE_RANGED" }
+local SLOT_ORDER = { "INVTYPE_HEAD", "INVTYPE_NECK", "INVTYPE_SHOULDER", "INVTYPE_CLOAK", "INVTYPE_CHEST",
+    "INVTYPE_BODY", "INVTYPE_TABARD", "INVTYPE_WRIST", "INVTYPE_HAND", "INVTYPE_WAIST", "INVTYPE_LEGS",
+    "INVTYPE_FEET", "INVTYPE_FINGER", "INVTYPE_TRINKET", "INVTYPE_WEAPON", "INVTYPE_WEAPONMAINHAND",
+    "INVTYPE_2HWEAPON", "INVTYPE_WEAPONOFFHAND", "INVTYPE_SHIELD", "INVTYPE_HOLDABLE", "INVTYPE_RANGED",
+    "INVTYPE_THROWN", "INVTYPE_AMMO", "INVTYPE_BAG", "INVTYPE_QUIVER" }
+local SLOT_RANK = {}
+for i, s in ipairs(SLOT_ORDER) do SLOT_RANK[s] = i end
+
+function Cat.SlotName(slot)
+    return ns.Str(_G[slot]) or ns.L["SLOT_" .. tostring(slot)] or tostring(slot)
+end
+
+-- the equip slots among some products: { { slot, name, n } } in body order
+function Cat.Slots(list)
+    local seen, out = {}, {}
+    for _, p in ipairs(list) do
+        if p.slot then
+            if not seen[p.slot] then
+                seen[p.slot] = { slot = p.slot, name = Cat.SlotName(p.slot), n = 0 }
+                out[#out + 1] = seen[p.slot]
+            end
+            seen[p.slot].n = seen[p.slot].n + 1
+        end
+    end
+    table.sort(out, function(a, b) return (SLOT_RANK[a.slot] or 99) < (SLOT_RANK[b.slot] or 99) end)
+    return out
+end
+
+-- Weapon and armor types each class can learn (classic rules: mail and plate
+-- from level 40). Weapon subclasses: 0 1h axe, 1 2h axe, 2 bow, 3 gun, 4 1h mace,
+-- 5 2h mace, 6 polearm, 7 1h sword, 8 2h sword, 10 staff, 13 fist, 15 dagger,
+-- 16 thrown, 18 crossbow, 19 wand, 20 fishing pole. Armor: 1 cloth, 2 leather,
+-- 3 mail, 4 plate, 6 shield.
+local function set(...) local t = {}; for _, v in ipairs({ ... }) do t[v] = true end; return t end
+local WEAPONS = {
+    WARRIOR = set(0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18, 20),
+    PALADIN = set(0, 1, 4, 5, 6, 7, 8, 20),
+    HUNTER = set(0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18, 20),
+    ROGUE = set(2, 3, 4, 7, 13, 15, 16, 18, 20),
+    PRIEST = set(4, 10, 15, 19, 20),
+    SHAMAN = set(0, 1, 4, 5, 10, 13, 15, 20),
+    MAGE = set(7, 10, 15, 19, 20),
+    WARLOCK = set(7, 10, 15, 19, 20),
+    DRUID = set(4, 5, 10, 13, 15, 20),
+}
+-- best armor: { before 40, from 40 }, shields
+local ARMOR = {
+    WARRIOR = { 3, 4, true }, PALADIN = { 3, 4, true }, HUNTER = { 2, 3 }, SHAMAN = { 2, 3, true },
+    ROGUE = { 2, 2 }, DRUID = { 2, 2 }, PRIEST = { 1, 1 }, MAGE = { 1, 1 }, WARLOCK = { 1, 1 },
+}
+
+function Cat.CanUse(class, subclass, level, equipLoc, playerClass, playerLevel)
+    playerClass = playerClass or select(2, ns.Call(_G.UnitClass, "player"))
+    playerLevel = playerLevel or ns.Num(ns.Call(_G.UnitLevel, "player")) or 1
+    if level and level > playerLevel then return false end
+    if class == 2 and WEAPONS[playerClass] and subclass then
+        return WEAPONS[playerClass][subclass] == true
+    end
+    local armor = ARMOR[playerClass]
+    if class == 4 and armor and subclass and equipLoc ~= "INVTYPE_CLOAK" then
+        if subclass == 6 then return armor[3] == true end
+        if subclass >= 1 and subclass <= 4 then
+            return subclass <= (playerLevel >= 40 and armor[2] or armor[1])
+        end
+    end
+    return true
+end
+
+function Cat.HasCrafter(crafters, acc)
+    for _, cr in ipairs(crafters) do
+        if cr.account == acc then return true end
+    end
+    return false
+end
+
+-- crafters among some products: { { account, n } }, most products first
+function Cat.CrafterCounts(list)
+    local seen, out = {}, {}
+    for _, p in ipairs(list) do
+        local done = {}
+        for _, cr in ipairs(p.crafters) do
+            if not done[cr.account] then
+                done[cr.account] = true
+                if not seen[cr.account] then
+                    seen[cr.account] = { account = cr.account, n = 0 }
+                    out[#out + 1] = seen[cr.account]
+                end
+                seen[cr.account].n = seen[cr.account].n + 1
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.n ~= b.n then return a.n > b.n end
+        return a.account < b.account
     end)
     return out
 end

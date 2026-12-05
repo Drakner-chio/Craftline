@@ -556,6 +556,67 @@ test("filters: rarity, level, type, mat cost, mats in bags", function()
     end)
 end)
 
+test("filters: slot, usable by me, crafter", function()
+    reset()
+    local c = client("Drakner")   -- a warrior
+    scanTailoring(c)
+    STUB.items[2394] = { name = "Blaues Leinenhemd", classID = 4, subclassID = 1, minLevel = 8, equipLoc = "INVTYPE_BODY" }
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1, equipLoc = "INVTYPE_BAG" }
+    -- Elara (another player) makes a robe and a wand
+    c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1, profs = { tailoring = { rank = 1, max = 75,
+        recipes = { i6241 = true, i5208 = true, i2394 = true } } } }
+    c.db.recipes.i6241 = { item = 6241, made = 1, prof = "tailoring", reagents = { { 2996, 3 } } }
+    c.db.recipes.i5208 = { item = 5208, made = 1, prof = "enchanting", reagents = { { 4470, 1 } } }
+    STUB.items[6241] = { name = "Weiße Leinenrobe", classID = 4, subclassID = 1, minLevel = 10, equipLoc = "INVTYPE_ROBE" }
+    STUB.items[5208] = { name = "Glatter Zauberstab", classID = 2, subclassID = 19, minLevel = 13, equipLoc = "INVTYPE_RANGEDRIGHT" }
+    local L = c.ns.Catalog.List
+    local function n(f) return #as(c, L, f) end
+    eq(n({}), 5)
+    -- robes count as chest
+    eq(n({ slot = "INVTYPE_CHEST" }), 1)
+    local slots = c.ns.Catalog.Slots(as(c, L, {}))
+    eq(slots[1].slot, "INVTYPE_CHEST", "body order")
+    -- a level 20 warrior: no wand; cloth is fine
+    STUB.level = 20
+    eq(n({ wearable = true }), 4, "warrior can't use wands")
+    STUB.level = 9
+    eq(n({ wearable = true }), 3, "robe needs level 10")
+    STUB.level = nil
+    local CanUse = c.ns.Catalog.CanUse
+    eq(CanUse(4, 4, 40, nil, "PALADIN", 40), true, "plate from 40")
+    eq(CanUse(4, 4, 30, nil, "PALADIN", 39), false, "no plate before 40")
+    eq(CanUse(4, 6, 10, nil, "MAGE", 20), false, "mages have no shields")
+    eq(CanUse(4, 2, 10, "INVTYPE_CLOAK", "MAGE", 20), true, "cloaks for everyone")
+    -- crafters
+    eq(n({ crafter = "acc-e" }), 3)
+    eq(n({ crafter = c.db.account }), 3)
+    local counts = c.ns.Catalog.CrafterCounts(as(c, L, {}))
+    eq(#counts, 2)
+    as(c, function()
+        c.ns.UI.Show("shop")
+        c.ns.Shop.page.crafterBtns[1]:Click()
+        assert(c.ns.Shop.filter.crafter, "crafter filter not set")
+        c.ns.Shop.page.wearable:Click()
+        c.ns.Shop.page.reset:Click()
+        eq(c.ns.Shop.filter.crafter, nil); eq(c.ns.Shop.filter.wearable, false)
+    end)
+end)
+
+test("one crafter entry per player, even with main and twink", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    -- the twink can sew the same bag
+    c.db.chars["Drakbank-Forever"] = { account = c.db.account, stamp = 1,
+        profs = { tailoring = { rank = 1, max = 75, recipes = { i4245 = true } } } }
+    c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1, profs = { tailoring = { rank = 1, max = 75, recipes = { i4245 = true } } } }
+    local list = as(c, c.ns.Data.Crafters, "i4245")
+    eq(#list, 2, "one per player")
+    for _, cr in ipairs(list) do
+        if cr.account == c.db.account then eq(cr.char, "Drakner-Forever", "the character played now") end
+    end
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

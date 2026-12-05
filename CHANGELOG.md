@@ -9,6 +9,10 @@ Neue Filter in der Seitenleiste (scrollt mit dem Mausrad):
 - **Mat-Kosten bis** (z. B. „5g“)
 - **Mats in den Taschen**: nur, wofür du alle Mats hast (Taschen und Bank)
 - **Filter zurücksetzen** (Kategorie und Suche bleiben)
+- **Crafter**: nur was ein bestimmter Spieler herstellen kann (mit Anzahl, • = gerade in der Gruppe)
+- **Platz**: Kopf, Schultern, Brust (Roben zählen dazu), Hände … in Körper-Reihenfolge
+- **Kann ich tragen**: Waffen- und Rüstungsarten deiner Klasse (Kette/Platte ab Stufe 40) und Gegenstände bis zu deiner Stufe
+- Kann ein Spieler etwas mit Main und Twink herstellen, steht er nur einmal da (mit dem Charakter, auf dem er gerade spielt) – vorher doppelt und „+1“ auf der Karte
 
 ## 0.2.0-beta3 – 2026-12-05
 

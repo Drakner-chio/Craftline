@@ -23,6 +23,7 @@ function Shop.Reset(keepPlace)
     filter.prof, filter.prime, filter.mine, filter.minRating = nil, false, false, nil
     filter.qualities, filter.levelMin, filter.levelMax, filter.myLevel = nil, nil, nil, false
     filter.subclass, filter.maxCost, filter.haveMats = nil, nil, false
+    filter.slot, filter.wearable, filter.crafter = nil, false, nil
     pageNo = 1
     local page = Shop.page
     if page then
@@ -160,7 +161,7 @@ local function build(page)
     local function set(key, value) filter[key] = value; pageNo = 1; Shop.Render() end
 
     page.caps = {}
-    for _, k in ipairs({ "PROFESSIONS", "RARITY", "LEVEL", "ITEM_TYPE", "CUSTOMER_RATING", "MAX_COST", "AVAILABILITY" }) do
+    for _, k in ipairs({ "PROFESSIONS", "CRAFTER", "RARITY", "LEVEL", "ITEM_TYPE", "SLOT", "CUSTOMER_RATING", "MAX_COST", "AVAILABILITY" }) do
         page.caps[k] = T.Caption(sc, L[k])
     end
     page.allProfs = sideButton(sc, function() set("prof", nil) end)
@@ -168,6 +169,16 @@ local function build(page)
     for _, prof in ipairs(ns.Data.PROFS) do
         page.profs[prof] = sideButton(sc, function() set("prof", filter.prof ~= prof and prof or nil) end)
     end
+    page.crafterBtns = {}
+    for i = 1, 10 do
+        page.crafterBtns[i] = sideButton(sc, function(self) set("crafter", filter.crafter ~= self.acc and self.acc or nil) end)
+    end
+    page.slots = {}
+    for i = 1, 20 do
+        page.slots[i] = sideButton(sc, function(self) set("slot", filter.slot ~= self.slot and self.slot or nil) end)
+    end
+    page.wearable = sideButton(sc, function() set("wearable", not filter.wearable) end)
+    page.wearable.tip = L.WEARABLE_TIP
     page.quality = {}
     for q = 0, 5 do
         page.quality[q] = sideButton(sc, function()
@@ -296,6 +307,37 @@ local function render(page)
         end
     end
 
+    -- the view without one filter: what the lists of choices are built from
+    local function without(key)
+        local v = {}
+        for k, val in pairs(filter) do v[k] = val end
+        v[key] = nil
+        return ns.Catalog.List(v)
+    end
+
+    -- crafters (players), most recipes first
+    local crafters = ns.Catalog.CrafterCounts(without("crafter"))
+    if #crafters > 1 or filter.crafter then
+        y = y - 8
+        cap("CRAFTER")
+    else
+        page.caps.CRAFTER:Hide()
+    end
+    for i, b in ipairs(page.crafterBtns) do
+        local cr = (#crafters > 1 or filter.crafter) and crafters[i]
+        if cr then
+            b.acc = cr.account
+            local name = cr.account == ns.db.account and (ns.Data.AccountName(cr.account) .. " |cff9aa0aa(" .. L.YOU .. ")|r")
+                or ns.Data.AccountName(cr.account)
+            if cr.account ~= ns.db.account and ns.Sync.IsOnline(cr.account) then name = name .. " |cff4fc3f7•|r" end
+            b:SetText(name .. "  |cff9aa0aa" .. cr.n .. "|r")
+            b:SetPrimary(filter.crafter == cr.account)
+            put(b, 22)
+        else
+            b:Hide()
+        end
+    end
+
     -- rarity: the qualities that exist among all products
     y = y - 8
     cap("RARITY")
@@ -323,10 +365,7 @@ local function render(page)
     put(page.myLevel, 22)
 
     -- item types, when the products in view have more than one
-    local view = {}
-    for k, v in pairs(filter) do view[k] = v end
-    view.subclass = nil
-    local types = ns.Catalog.Subclasses(ns.Catalog.List(view))
+    local types = ns.Catalog.Subclasses(without("subclass"))
     if filter.subclass then
         local found = false
         for _, t in ipairs(types) do if t.sub == filter.subclass then found = true end end
@@ -350,6 +389,31 @@ local function render(page)
         end
     end
 
+    -- equip slots in the view
+    local slots = ns.Catalog.Slots(without("slot"))
+    if filter.slot then
+        local found = false
+        for _, sl in ipairs(slots) do if sl.slot == filter.slot then found = true end end
+        if not found then filter.slot = nil end
+    end
+    if #slots > 1 then
+        y = y - 8
+        cap("SLOT")
+    else
+        page.caps.SLOT:Hide()
+    end
+    for i, b in ipairs(page.slots) do
+        local sl = #slots > 1 and slots[i]
+        if sl then
+            b.slot = sl.slot
+            b:SetText(sl.name .. "  |cff9aa0aa" .. sl.n .. "|r")
+            b:SetPrimary(filter.slot == sl.slot)
+            put(b, 22)
+        else
+            b:Hide()
+        end
+    end
+
     y = y - 8
     cap("CUSTOMER_RATING")
     page.rating:SetText(check(filter.minRating) .. UI.StarRow(4) .. " " .. L.AND_UP)
@@ -367,6 +431,8 @@ local function render(page)
     put(page.mine, 22)
     page.haveMats:SetText(check(filter.haveMats) .. L.HAVE_MATS)
     put(page.haveMats, 22)
+    page.wearable:SetText(check(filter.wearable) .. L.WEARABLE)
+    put(page.wearable, 22)
 
     y = y - 10
     put(page.reset, 28)

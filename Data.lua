@@ -182,18 +182,28 @@ function D.MissingDefs(full)
     return out
 end
 
--- Who can craft a recipe: { { char, account, prof } }, the account's
--- character first if several of its characters can.
+-- Who can craft a recipe: { { char, account, prof } }, one entry per player
+-- (account). If a main and a twink both can, the character the player is on
+-- right now wins, else the first by name.
 function D.Crafters(key)
-    local out = {}
+    local best = {}
+    local peers = ns.Sync and ns.Sync.Peers() or {}
+    local me = ns.Me()
     for full, c in pairs(ns.db.chars) do
         for prof, p in pairs(c.profs or {}) do
             if p.recipes and p.recipes[key] then
-                out[#out + 1] = { char = full, account = c.account, prof = prof }
+                local acc = c.account
+                local current = (acc == ns.db.account and full == me) or (peers[acc] and peers[acc].char == full)
+                local old = best[acc]
+                if not old or (current and not old.current) or (current == old.current and full < old.char) then
+                    best[acc] = { char = full, account = acc, prof = prof, current = current or false }
+                end
                 break
             end
         end
     end
+    local out = {}
+    for _, cr in pairs(best) do out[#out + 1] = cr end
     table.sort(out, function(a, b) return a.char < b.char end)
     return out
 end

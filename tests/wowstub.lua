@@ -119,7 +119,7 @@ local api = {
     UnitLevel = function() return STUB.level or 20 end,
     GetItemInfoInstant = function(id)
         local it = STUB.items[id] or {}
-        return id, nil, nil, nil, it.icon or 134400, it.classID or 15, it.subclassID or 0
+        return id, nil, nil, it.equipLoc or "", it.icon or 134400, it.classID or 15, it.subclassID or 0
     end,
     GetItemCount = function(id) return STUB.bags[id] or 0 end,
     GetSpellInfo = function(id) return "Enchant " .. id, nil, 136244 end,
