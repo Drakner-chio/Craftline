@@ -168,16 +168,16 @@ local function modernTrade()
         GET_ITEM_INFO_RECEIVED = true, BAG_UPDATE_DELAYED = true, ADDON_LOADED = true }
     local recipes = {
         [3915] = { info = { learned = true, name = "Bolzen aus Wollstoff", icon = 1 },
-            sch = { productItemID = 2997, quantityMin = 1, reagentSlotSchematics = {
+            sch = { outputItemID = 2997, quantityMin = 1, reagentSlotSchematics = {
                 { reagentType = 1, required = true, quantityRequired = 3, reagents = { { itemID = 2592 } } } } } },
         [7867] = { info = { learned = true, name = "Kleiner Seidenbeutel", icon = 2 },
-            sch = { productItemID = 4245, quantityMin = 1, reagentSlotSchematics = {
+            sch = { outputItemID = 4245, quantityMin = 1, reagentSlotSchematics = {
                 { reagentType = 1, required = true, quantityRequired = 4, reagents = { { itemID = 4306 } } },
                 { reagentType = 1, required = true, quantityRequired = 1, reagents = { { itemID = 2321 } } },
                 { reagentType = 0, required = false, quantityRequired = 1, reagents = { { itemID = 9999 } } } } } },
-        [9999] = { info = { learned = false, name = "Noch nicht gelernt" }, sch = { productItemID = 1, reagentSlotSchematics = {} } },
+        [9999] = { info = { learned = false, name = "Noch nicht gelernt" }, sch = { outputItemID = 1, reagentSlotSchematics = {} } },
         [7418] = { info = { learned = true, name = "Armschiene - Schwache Gesundheit", icon = 3 },
-            sch = { productItemID = 0, quantityMin = 1, reagentSlotSchematics = {
+            sch = { quantityMin = 1, reagentSlotSchematics = {
                 { reagentType = 1, required = true, quantityRequired = 1, reagents = { { itemID = 10940 } } } } } },
     }
     local state = { linked = false }
@@ -215,6 +215,13 @@ test("modern client: unknown events are skipped, the professions window is read"
     local ench = c.db.recipes.e7418
     assert(ench, "enchant missing"); eq(ench.spell, 7418); eq(ench.item, nil)
     eq(c.ns.Catalog.Category("e7418"), "enchant")
+    -- a recipe saved by 0.2.0-beta as "e<recipeID>" moves to its item key
+    local tailoring = c.db.chars["Drakner-Forever"].profs.tailoring
+    tailoring.recipes = { e7867 = true }
+    c.db.recipes.e7867 = { spell = 7867, made = 1, prof = "tailoring", reagents = { { 4306, 4 } } }
+    eq(as(c, c.ns.Scan.Run, "trade"), true)
+    eq(tailoring.recipes.e7867, nil, "old key left")
+    eq(tailoring.recipes.i4245, true)
     -- someone else's linked profession is not ours
     state.linked = true
     local c2 = client("Elara", nil, nil, extra)

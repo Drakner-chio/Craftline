@@ -91,7 +91,10 @@ function UI.Delivery(crafters)
         elseif ns.Sync.IsOnline(cr.account) then online = online or cr end
     end
     if online then return UI.Colored(L.DELIVERY_EXPRESS, UI.S.green) end
-    if mine and #crafters == 1 then return UI.Colored(string.format(L.DELIVERY_SELF, ns.Bare(mine.char)), UI.S.green) end
+    if mine and #crafters == 1 then
+        if mine.char == (ns.Me()) then return UI.Colored(L.DELIVERY_SELF_NOW, UI.S.green) end
+        return UI.Colored(string.format(L.DELIVERY_SELF, ns.Bare(mine.char)), UI.S.green)
+    end
     local first = crafters and crafters[1]
     for _, cr in ipairs(crafters or {}) do if cr.account ~= ns.db.account then first = cr; break end end
     if first then return "|cff9aa0aa" .. string.format(L.DELIVERY_LATER, ns.Data.AccountName(first.account)) .. "|r" end

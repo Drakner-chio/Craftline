@@ -124,7 +124,12 @@ local function readModern(t)
             and not info.isRecraft then
             local sch = ns.Call(t.GetRecipeSchematic, recipeID, false)
             if type(sch) == "table" then
-                local item = ns.Num(sch.productItemID)
+                -- the item it makes: outputItemID in the schematic, else the output data
+                local item = ns.Num(sch.outputItemID) or ns.Num(sch.productItemID)
+                if not item or item == 0 then
+                    local out = ns.Call(t.GetRecipeOutputItemData or function() end, recipeID)
+                    item = type(out) == "table" and ns.Num(out.itemID) or nil
+                end
                 if item == 0 then item = nil end
                 local reagents, ok = {}, true
                 for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
@@ -138,6 +143,8 @@ local function readModern(t)
                 end
                 if ok then
                     recipes[(item and "i" .. item) or ("e" .. recipeID)] = {
+                        -- 0.1/0.2-beta stored every recipe as "e<recipeID>": replace that key
+                        old = item and ("e" .. recipeID) or nil,
                         item = item, spell = not item and recipeID or nil,
                         made = math.max(1, ns.Num(sch.quantityMin) or 1),
                         icon = ns.Plain(info.icon), prof = prof, name = ns.Str(info.name), reagents = reagents,

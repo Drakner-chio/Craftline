@@ -142,6 +142,7 @@ function D.SaveOwn(prof, rank, max, recipes)
     for key, def in pairs(recipes or {}) do
         if D.StoreDef(key, def) then changed = true end
         if not p.recipes[key] then p.recipes[key] = true; changed = true end
+        if def.old and p.recipes[def.old] then p.recipes[def.old] = nil; changed = true end
     end
     if changed then c.stamp = ns.Now() end
     D.SeeAccount(ns.db.account, me)
