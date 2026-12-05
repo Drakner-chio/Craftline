@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta3 – 2026-12-05
+
+- Größere Bilder: Karten 84 statt 56 Pixel, Produktfenster 168 statt 110
+- Mats im Produktfenster: eigene Anzahl direkt hinter dem Namen, Preis in eigener Spalte (überlappte vorher)
+
 ## 0.2.0-beta2 – 2026-12-05
 
 - **Bilder und Namen der Gegenstände:** Craftline las im modernen Client das falsche Feld (`productItemID` statt `outputItemID`) und hielt jedes Rezept für eine Verzauberung ohne Gegenstand – deshalb Rezeptsymbole (blaues Siegel, „W“) und Rezeptnamen wie „Bronze verhütten“ statt Bild und Name des Gegenstands. Jetzt mit Item-Bild, Item-Name und richtiger Kategorie. Beim nächsten Öffnen des Berufsfensters werden die alten Einträge ersetzt.

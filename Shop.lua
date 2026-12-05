@@ -50,7 +50,7 @@ local function Card(parent)
     b:SetSize(CARD_W, CARD_H)
     b.bg = T.Fill(b, "card")
     T.Border(b, "line")
-    b.tile = UI.Tile(b, CARD_W - 16, 100, 56)
+    b.tile = UI.Tile(b, CARD_W - 16, 100, 84)
     b.tile:SetPoint("TOP", 0, -8)
     b.tile:EnableMouse(false)
     b.name = T.Text(b, "", 12)
@@ -321,7 +321,7 @@ local function buildProduct()
     prod = T.Window(760, 560, "productPos", "DIALOG")
 
     -- picture
-    prod.tile = UI.Tile(prod, 220, 220, 110)
+    prod.tile = UI.Tile(prod, 220, 220, 168)
     prod.tile:SetPoint("TOPLEFT", 14, -42)
     prod.tile:EnableMouse(true)
     prod.tile:SetScript("OnEnter", function(self) UI.RecipeTip(self, ns.Data.Def(state.key)) end)
@@ -373,7 +373,7 @@ local function buildProduct()
     end
     prod.matsCap = T.Caption(prod, L.MATS)
     prod.matsCap:SetPoint("TOPLEFT", MID, -334)
-    local cols = { { 26, 150, "LEFT" }, { 176, 40, "RIGHT" }, { 200, 64, "RIGHT" } }
+    local cols = { { 26, 156, "LEFT" }, { 184, 82, "RIGHT" } }
     prod.mats = UI.List(prod, cols, 5, true)
     prod.mats:SetPoint("TOPLEFT", MID - 4, -350)
     prod.mats:SetWidth(270)
@@ -451,7 +451,7 @@ local function buildProduct()
         local b = CreateFrame("Button", nil, prod)
         b:SetSize(40, 40)
         b:SetPoint("BOTTOMLEFT", 16 + (i - 1) * 46, 14)
-        b.tile = UI.Tile(b, 40, 40, 30)
+        b.tile = UI.Tile(b, 40, 40, 34)
         b.tile:SetAllPoints()
         b.tile:EnableMouse(false)
         b:SetScript("OnEnter", function(self) UI.RecipeTip(self, ns.Data.Def(self.key)) end)
@@ -574,10 +574,10 @@ function Shop.RenderProduct(light)
     for _, r in ipairs(rows) do
         local rname, rq, ricon = UI.ItemName(r.id)
         local have = ns.ItemCount(r.id)
-        local haveText = state.mode == "own" and UI.Colored(have .. "/" .. r.count, have >= r.count and C.good or C.bad) or ""
+        local haveText = state.mode == "own" and ("  " .. UI.Colored(have .. "/" .. r.count, have >= r.count and C.good or C.bad)) or ""
         items[#items + 1] = {
             icon = ricon,
-            cells = { r.count .. "× |c" .. ns.Catalog.QualityHex(rq) .. rname .. "|r", haveText,
+            cells = { r.count .. "× |c" .. ns.Catalog.QualityHex(rq) .. rname .. "|r" .. haveText,
                 r.total and ns.FormatMoney(r.total) or UI.Colored(L.NO_PRICE, C.faint) },
             onEnter = function(self) UI.ItemTip(self, r.id) end,
         }
