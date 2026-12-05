@@ -512,6 +512,50 @@ test("shift-click on an item puts it into the shop search", function()
     eq(c.ns.Shop.filter.search, "Bolzen aus Wollstoff")
 end)
 
+test("filters: rarity, level, type, mat cost, mats in bags", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    -- bolt: trade goods; bag: uncommon container, level 15; shirt: cloth armor, level 8
+    STUB.items[2997] = { name = "Bolzen aus Wollstoff", classID = 7, minLevel = 0 }
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1, quality = 2, minLevel = 15 }
+    STUB.items[2394] = { name = "Blaues Leinenhemd", classID = 4, subclassID = 1, minLevel = 8 }
+    c.db.chars["Drakner-Forever"].profs.blacksmithing = { rank = 1, max = 75, recipes = { i2865 = true } }
+    c.db.recipes.i2865 = { item = 2865, made = 1, prof = "blacksmithing", reagents = { { 2840, 6 } } }
+    STUB.items[2865] = { name = "Grobe Bronzebrustplatte", classID = 4, subclassID = 4, minLevel = 22 }
+    STUB.prices[2592], STUB.prices[4306], STUB.prices[2321], STUB.prices[2996], STUB.prices[2320], STUB.prices[2604], STUB.prices[2840] =
+        100, 500, 10, 300, 20, 30, 1000
+    local L = c.ns.Catalog.List
+    local function n(f) return #as(c, L, f) end
+    eq(n({}), 4)
+    eq(n({ qualities = { [2] = true } }), 1, "uncommon")
+    eq(n({ qualities = { [1] = true, [2] = true } }), 4)
+    eq(n({ levelMin = 10 }), 2, "level from 10")
+    eq(n({ levelMin = 5, levelMax = 20 }), 2, "level 5-20")
+    eq(n({ levelMax = 0 }), 1, "level 0")
+    local types = c.ns.Catalog.Subclasses(as(c, L, { category = "armor" }))
+    eq(#types, 2); eq(types[1].name, "Platte"); eq(types[2].name, "Stoff")
+    eq(n({ category = "armor", subclass = "4:4" }), 1)
+    eq(n({ maxCost = 1000 }), 2, "cost up to 10s")    -- bolt 3s, shirt 6s50c; bag 20s10c, plate 60s
+    STUB.bags[2592] = 3
+    eq(n({ haveMats = true }), 1, "mats in bags")
+    as(c, function()
+        local ns = c.ns
+        ns.UI.Show("shop")
+        ns.Shop.SetCategory("armor")
+        ns.Shop.page.quality[1]:Click()
+        ns.Shop.page.lvlFrom:GetScript("OnTextChanged")(ns.Shop.page.lvlFrom, true)
+        ns.Shop.page.myLevel:Click()
+        eq(ns.Shop.filter.levelMax, 20)
+        ns.Shop.page.maxCost:SetText("1g")
+        eq(ns.Shop.filter.maxCost, 10000)
+        ns.Shop.page.haveMats:Click()
+        ns.Shop.page.reset:Click()
+        eq(ns.Shop.filter.maxCost, nil); eq(ns.Shop.filter.levelMax, nil); eq(ns.Shop.filter.haveMats, false)
+        eq(ns.Shop.filter.category, "armor", "reset keeps the category")
+    end)
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

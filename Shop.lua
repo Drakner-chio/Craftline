@@ -18,10 +18,21 @@ local pageNo = 1
 
 function Shop.SetSearch(text) filter.search = text or ""; pageNo = 1; Shop.Render() end
 function Shop.SetCategory(cat) filter.category = cat; pageNo = 1; Shop.Render() end
-function Shop.Reset()
-    filter.category, filter.prof, filter.prime, filter.mine, filter.minRating = "all", nil, false, false, nil
+-- all filters off; keepPlace: leave category and search as they are
+function Shop.Reset(keepPlace)
+    filter.prof, filter.prime, filter.mine, filter.minRating = nil, false, false, nil
+    filter.qualities, filter.levelMin, filter.levelMax, filter.myLevel = nil, nil, nil, false
+    filter.subclass, filter.maxCost, filter.haveMats = nil, nil, false
     pageNo = 1
-    if UI.search then UI.search:SetText("") end
+    local page = Shop.page
+    if page then
+        page.lvlFrom:SetText(""); page.lvlTo:SetText(""); page.maxCost:SetText("")
+    end
+    if not keepPlace then
+        filter.category = "all"
+        if UI.search then UI.search:SetText("") end
+    end
+    Shop.Render()
 end
 
 -- Bestseller rank of each product in its category (1 = most ordered)
@@ -129,26 +140,83 @@ local SORTS = { "popular", "rating", "price", "name" }
 
 local function build(page)
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
-    local cap = T.Caption(page, L.PROFESSIONS)
-    cap:SetPoint("TOPLEFT", 14, -10)
-    page.allProfs = sideButton(page, function() filter.prof = nil; pageNo = 1; Shop.Render() end)
-    page.allProfs:SetPoint("TOPLEFT", 12, -28)
+    -- sidebar: scrolls with the mouse wheel, everything is placed in render()
+    local side = CreateFrame("Frame", nil, page)
+    side:SetPoint("TOPLEFT", 0, -4)
+    side:SetPoint("BOTTOMLEFT", 0, 4)
+    side:SetWidth(180)
+    if side.SetClipsChildren then side:SetClipsChildren(true) end
+    local sc = CreateFrame("Frame", nil, side)
+    sc:SetSize(180, 1200)
+    sc:SetPoint("TOPLEFT", 0, 0)
+    page.side, page.sc, page.sideOffset = side, sc, 0
+    side:EnableMouseWheel(true)
+    side:SetScript("OnMouseWheel", function(_, delta)
+        local max = math.max(0, (page.sideHeight or 0) - ((side.GetHeight and side:GetHeight()) or 500) + 10)
+        page.sideOffset = math.min(max, math.max(0, page.sideOffset - delta * 40))
+        sc:ClearAllPoints()
+        sc:SetPoint("TOPLEFT", 0, page.sideOffset)
+    end)
+    local function set(key, value) filter[key] = value; pageNo = 1; Shop.Render() end
+
+    page.caps = {}
+    for _, k in ipairs({ "PROFESSIONS", "RARITY", "LEVEL", "ITEM_TYPE", "CUSTOMER_RATING", "MAX_COST", "AVAILABILITY" }) do
+        page.caps[k] = T.Caption(sc, L[k])
+    end
+    page.allProfs = sideButton(sc, function() set("prof", nil) end)
     page.profs = {}
-    page.profY = -50
     for _, prof in ipairs(ns.Data.PROFS) do
-        page.profs[prof] = sideButton(page, function()
-            filter.prof = filter.prof ~= prof and prof or nil; pageNo = 1; Shop.Render()
+        page.profs[prof] = sideButton(sc, function() set("prof", filter.prof ~= prof and prof or nil) end)
+    end
+    page.quality = {}
+    for q = 0, 5 do
+        page.quality[q] = sideButton(sc, function()
+            filter.qualities = filter.qualities or {}
+            filter.qualities[q] = not filter.qualities[q] or nil
+            pageNo = 1
+            Shop.Render()
         end)
     end
-    page.filterCap = T.Caption(page, L.CUSTOMER_RATING)
-    page.rating = sideButton(page, function()
-        filter.minRating = not filter.minRating and 4 or nil; pageNo = 1; Shop.Render()
+    page.lvlFrom = UI.Input(sc, 74, L.FROM)
+    page.lvlTo = UI.Input(sc, 74, L.TO)
+    local function levelChanged()
+        filter.levelMin = tonumber(page.lvlFrom:GetText() or "")
+        filter.levelMax = tonumber(page.lvlTo:GetText() or "")
+        filter.myLevel = false
+        pageNo = 1
+        Shop.Render()
+    end
+    page.lvlFrom:HookScript("OnTextChanged", function(_, user) if user ~= false then levelChanged() end end)
+    page.lvlTo:HookScript("OnTextChanged", function(_, user) if user ~= false then levelChanged() end end)
+    page.myLevel = sideButton(sc, function()
+        local on = not filter.myLevel
+        local lvl = ns.Num(ns.Call(_G.UnitLevel, "player"))
+        page.lvlFrom:SetText("")
+        page.lvlTo:SetText(on and lvl and tostring(lvl) or "")
+        filter.levelMin, filter.levelMax, filter.myLevel = nil, on and lvl or nil, on
+        pageNo = 1
+        Shop.Render()
     end)
-    page.availCap = T.Caption(page, L.AVAILABILITY)
-    page.prime = sideButton(page, function() filter.prime = not filter.prime; pageNo = 1; Shop.Render() end)
+    page.types = {}
+    for i = 1, 14 do
+        page.types[i] = sideButton(sc, function(self) set("subclass", filter.subclass ~= self.sub and self.sub or nil) end)
+    end
+    page.rating = sideButton(sc, function() set("minRating", not filter.minRating and 4 or nil) end)
+    page.maxCost = UI.Input(sc, 160, L.MAX_COST_HINT)
+    page.maxCost:HookScript("OnTextChanged", function(self)
+        local text = self:GetText() or ""
+        filter.maxCost = text ~= "" and ns.ParseMoney(text) or nil
+        pageNo = 1
+        Shop.Render()
+    end)
+    page.prime = sideButton(sc, function() set("prime", not filter.prime) end)
     page.prime.tip = L.PRIME_TIP
-    page.mine = sideButton(page, function() filter.mine = not filter.mine; pageNo = 1; Shop.Render() end)
+    page.mine = sideButton(sc, function() set("mine", not filter.mine) end)
     page.mine.tip = L.MINE_TIP
+    page.haveMats = sideButton(sc, function() set("haveMats", not filter.haveMats) end)
+    page.haveMats.tip = L.HAVE_MATS_TIP
+    page.reset = T.FlatButton(sc, L.RESET_FILTERS, 160, 22)
+    page.reset:SetScript("OnClick", function() Shop.Reset(true) end)
 
     page.results = T.Text(page, "", 12)
     page.results:SetPoint("TOPLEFT", LEFT + 2, -12)
@@ -202,33 +270,107 @@ end
 local function render(page)
     local L = ns.L
     local _, profCounts = ns.Catalog.Counts()
+    local sc = page.sc
+    local y = -6
+    local function put(w, height, x)
+        w:ClearAllPoints()
+        w:SetPoint("TOPLEFT", sc, "TOPLEFT", x or 12, y)
+        w:Show()
+        y = y - height
+    end
+    local function cap(key) put(page.caps[key], 18, 14) end
+
+    cap("PROFESSIONS")
     page.allProfs:SetText(L.ALL_PROFS)
     page.allProfs:SetPrimary(filter.prof == nil)
-    -- only professions somebody has, packed together
-    local i = 0
+    put(page.allProfs, 22)
     for _, prof in ipairs(ns.Data.PROFS) do
         local b = page.profs[prof]
         local n = profCounts[prof] or 0
         if n > 0 then
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", 12, page.profY - i * 22)
             b:SetText(ns.Data.ProfName(prof) .. "  |cff9aa0aa" .. n .. "|r")
             b:SetPrimary(filter.prof == prof)
-            b:Show()
-            i = i + 1
+            put(b, 22)
         else
             b:Hide()
         end
     end
-    local y = page.profY - i * 22 - 10
-    page.filterCap:ClearAllPoints(); page.filterCap:SetPoint("TOPLEFT", 14, y)
-    page.rating:ClearAllPoints(); page.rating:SetPoint("TOPLEFT", 12, y - 18)
+
+    -- rarity: the qualities that exist among all products
+    y = y - 8
+    cap("RARITY")
+    local present = {}
+    for _, p in ipairs(ns.Catalog.List({})) do present[p.quality] = true end
+    for q = 0, 5 do
+        local b = page.quality[q]
+        if present[q] then
+            local qname = ns.Str(_G["ITEM_QUALITY" .. q .. "_DESC"]) or L["QUALITY_" .. q]
+            b:SetText(check(filter.qualities and filter.qualities[q]) .. "|c" .. ns.Catalog.QualityHex(q) .. qname .. "|r")
+            put(b, 22)
+        else
+            b:Hide()
+        end
+    end
+
+    y = y - 8
+    cap("LEVEL")
+    put(page.lvlFrom, 0)
+    page.lvlTo:ClearAllPoints()
+    page.lvlTo:SetPoint("TOPLEFT", sc, "TOPLEFT", 98, y)
+    page.lvlTo:Show()
+    y = y - 28
+    page.myLevel:SetText(check(filter.myLevel) .. L.UP_TO_MY_LEVEL)
+    put(page.myLevel, 22)
+
+    -- item types, when the products in view have more than one
+    local view = {}
+    for k, v in pairs(filter) do view[k] = v end
+    view.subclass = nil
+    local types = ns.Catalog.Subclasses(ns.Catalog.List(view))
+    if filter.subclass then
+        local found = false
+        for _, t in ipairs(types) do if t.sub == filter.subclass then found = true end end
+        if not found then filter.subclass = nil end
+    end
+    if #types > 1 then
+        y = y - 8
+        cap("ITEM_TYPE")
+    else
+        page.caps.ITEM_TYPE:Hide()
+    end
+    for i, b in ipairs(page.types) do
+        local t = #types > 1 and types[i]
+        if t then
+            b.sub = t.sub
+            b:SetText(t.name .. "  |cff9aa0aa" .. t.n .. "|r")
+            b:SetPrimary(filter.subclass == t.sub)
+            put(b, 22)
+        else
+            b:Hide()
+        end
+    end
+
+    y = y - 8
+    cap("CUSTOMER_RATING")
     page.rating:SetText(check(filter.minRating) .. UI.StarRow(4) .. " " .. L.AND_UP)
-    page.availCap:ClearAllPoints(); page.availCap:SetPoint("TOPLEFT", 14, y - 50)
-    page.prime:ClearAllPoints(); page.prime:SetPoint("TOPLEFT", 12, y - 68)
+    put(page.rating, 22)
+
+    y = y - 8
+    cap("MAX_COST")
+    put(page.maxCost, 30)
+
+    y = y - 4
+    cap("AVAILABILITY")
     page.prime:SetText(check(filter.prime) .. L.PRIME_ONLY)
-    page.mine:ClearAllPoints(); page.mine:SetPoint("TOPLEFT", 12, y - 90)
+    put(page.prime, 22)
     page.mine:SetText(check(filter.mine) .. L.MINE_ONLY)
+    put(page.mine, 22)
+    page.haveMats:SetText(check(filter.haveMats) .. L.HAVE_MATS)
+    put(page.haveMats, 22)
+
+    y = y - 10
+    put(page.reset, 28)
+    page.sideHeight = -y
 
     page.sort:SetText(L.SORT .. ": " .. L["SORT_" .. filter.sort])
 

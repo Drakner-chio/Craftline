@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-beta4 – 2026-12-06
+
+Neue Filter in der Seitenleiste (scrollt mit dem Mausrad):
+- **Seltenheit** (mehrere wählbar, Namen und Farben aus dem Spiel)
+- **Benötigte Stufe** von–bis, dazu „Bis meine Stufe“
+- **Typ** passend zur Ansicht, z. B. Stoff/Leder/Kette/Platte oder Waffenarten
+- **Mat-Kosten bis** (z. B. „5g“)
+- **Mats in den Taschen**: nur, wofür du alle Mats hast (Taschen und Bank)
+- **Filter zurücksetzen** (Kategorie und Suche bleiben)
+
 ## 0.2.0-beta3 – 2026-12-05
 
 - Größere Bilder: Karten 84 statt 56 Pixel, Produktfenster 168 statt 110

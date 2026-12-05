@@ -113,11 +113,13 @@ local api = {
     GetItemInfo = function(id)
         local it = STUB.items[id]
         if not it then return nil end
-        return it.name, "item:" .. id, it.quality or 1
+        return it.name, "item:" .. id, it.quality or 1, it.ilvl or 10, it.minLevel
     end,
+    GetItemSubClassInfo = function(class, sub) return ({ [4] = { [1] = "Stoff", [4] = "Platte" } })[class] and ({ [4] = { [1] = "Stoff", [4] = "Platte" } })[class][sub] end,
+    UnitLevel = function() return STUB.level or 20 end,
     GetItemInfoInstant = function(id)
         local it = STUB.items[id] or {}
-        return id, nil, nil, nil, it.icon or 134400, it.classID or 15, 0
+        return id, nil, nil, nil, it.icon or 134400, it.classID or 15, it.subclassID or 0
     end,
     GetItemCount = function(id) return STUB.bags[id] or 0 end,
     GetSpellInfo = function(id) return "Enchant " .. id, nil, 136244 end,

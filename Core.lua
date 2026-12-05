@@ -68,16 +68,22 @@ local function pick(ns2, name)
     return _G[name]
 end
 
--- name, quality (nil while the game doesn't know the item yet)
+-- name, quality, item level, required level (nil while the game doesn't know the item yet)
 function ns.ItemInfo(id)
-    local name, _, quality = ns.Call(pick("C_Item", "GetItemInfo"), id)
-    return ns.Str(name), ns.Num(quality)
+    local name, _, quality, ilvl, minLevel = ns.Call(pick("C_Item", "GetItemInfo"), id)
+    return ns.Str(name), ns.Num(quality), ns.Num(ilvl), ns.Num(minLevel)
 end
 
--- icon, item class id (known at once)
+-- icon, item class id, subclass id, equip slot (known at once)
 function ns.ItemInstant(id)
-    local _, _, _, _, icon, class = ns.Call(pick("C_Item", "GetItemInfoInstant"), id)
-    return ns.Plain(icon), ns.Num(class)
+    local _, _, _, equipLoc, icon, class, subclass = ns.Call(pick("C_Item", "GetItemInfoInstant"), id)
+    return ns.Plain(icon), ns.Num(class), ns.Num(subclass), ns.Str(equipLoc)
+end
+
+-- "Platte", "Dolche" … for a class and subclass
+function ns.SubclassName(class, subclass)
+    local fn = pick("C_Item", "GetItemSubClassInfo")
+    return ns.Str((ns.Call(fn, class, subclass)))
 end
 
 -- count in bags and bank
