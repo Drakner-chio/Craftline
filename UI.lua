@@ -350,12 +350,24 @@ local function fillTex(frame, c, layer)
     return t
 end
 
+-- Hover background behind the text. (The game's HIGHLIGHT layer is drawn
+-- on top of everything and would cover the text.)
+local function hoverFill(frame, c)
+    local t = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    t:SetAllPoints()
+    t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
+    t:Hide()
+    frame:HookScript("OnEnter", function() t:Show() end)
+    frame:HookScript("OnLeave", function() t:Hide() end)
+    return t
+end
+
 -- a link in the top bar: small grey line over a bold line
 local function headerLink(parent, onClick)
     local T = ns.Theme
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(104, 36)
-    b.hl = fillTex(b, { 1, 1, 1, 0.07 }, "HIGHLIGHT")
+    b.hl = hoverFill(b, { 1, 1, 1, 0.08 })
     b.small = T.Text(b, "", 10, { 0.75, 0.78, 0.84 })
     b.small:SetPoint("TOPLEFT", 6, -3)
     b.big = T.Text(b, "", 12, { 1, 1, 1 })
@@ -449,7 +461,7 @@ local function build()
     for _, cat in ipairs(ns.Catalog.CATEGORIES) do
         local b = CreateFrame("Button", nil, nav)
         b:SetHeight(26)
-        fillTex(b, UI.S.navHi, "HIGHLIGHT")
+        hoverFill(b, UI.S.navHi)
         b.text = T.Text(b, L["CAT_" .. cat], 12, { 1, 1, 1 })
         b.text:SetPoint("CENTER")
         local w = math.max(50, (tonumber((b.text:GetStringWidth())) or 60) + 18)

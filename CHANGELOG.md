@@ -4,6 +4,7 @@
 
 - **Bilder und Namen der Gegenstände:** Craftline las im modernen Client das falsche Feld (`productItemID` statt `outputItemID`) und hielt jedes Rezept für eine Verzauberung ohne Gegenstand – deshalb Rezeptsymbole (blaues Siegel, „W“) und Rezeptnamen wie „Bronze verhütten“ statt Bild und Name des Gegenstands. Jetzt mit Item-Bild, Item-Name und richtiger Kategorie. Beim nächsten Öffnen des Berufsfensters werden die alten Einträge ersetzt.
 - „Kannst du selbst herstellen“ ohne Namen, wenn es der aktuelle Charakter ist
+- Mouseover in Kategorieleiste und Kopfleiste verdeckt den Text nicht mehr
 - **Besser lesbar:** Craftlines Fenster sind jetzt immer deckend (vorher übernahmen sie die Transparenz von EllesmereUI/ElvUI); Gold- und Blau-Buttons mit klarer dunkler Schrift ohne Umrandung
 - Fenster liegen jetzt über Aktionsleisten, Wegpunkten und Einheitenfenstern (Ebene HIGH, Produktfenster darüber, Rezension ganz oben); ein Klick holt ein Fenster nach vorn
 - Häkchen bei den Filtern und das Minus beim Produkt als Spielgrafik bzw. normales Zeichen (WoWs Schrift kannte die Zeichen nicht und zeigte „?“)
