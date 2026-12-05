@@ -201,7 +201,7 @@ function O.ShoppingList(acc)
     end
     local missing = {}
     for id, count in pairs(need) do
-        local have = ns.Num(ns.Call(_G.GetItemCount, id, true)) or 0
+        local have = ns.ItemCount(id)
         if have < count then missing[id] = count - have end
     end
     return missing

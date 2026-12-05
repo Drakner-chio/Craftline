@@ -10,7 +10,7 @@ local UI = ns.UI
 local COLS, ROWS = 3, 5
 local CARD_W, CARD_H, GAP = 196, 72, 6
 
-local filter = { category = "all", prof = nil, search = "", prime = false, sort = "name" }
+local filter = { category = "all", prof = nil, search = "", prime = false, mine = false, sort = "name" }
 Shop.filter = filter
 local pageNo = 1
 
@@ -123,18 +123,22 @@ local function build(page)
     end
 
     -- top bar
-    page.search = UI.Input(page, 280, L.SEARCH_HINT)
+    page.search = UI.Input(page, 214, L.SEARCH_HINT)
     page.search:SetPoint("TOPLEFT", 186, -8)
     page.search:HookScript("OnTextChanged", function(self)
         filter.search = self:GetText() or ""
         pageNo = 1
         Shop.Render()
     end)
-    page.prime = T.FlatButton(page, L.PRIME_ONLY, 110, 24)
-    page.prime:SetPoint("LEFT", page.search, "RIGHT", 6, 0)
+    page.mine = T.FlatButton(page, L.MINE_ONLY, 100, 24)
+    page.mine:SetPoint("LEFT", page.search, "RIGHT", 6, 0)
+    page.mine.tip = L.MINE_TIP
+    page.mine:SetScript("OnClick", function() filter.mine = not filter.mine; pageNo = 1; Shop.Render() end)
+    page.prime = T.FlatButton(page, L.PRIME_ONLY, 100, 24)
+    page.prime:SetPoint("LEFT", page.mine, "RIGHT", 6, 0)
     page.prime.tip = L.PRIME_TIP
     page.prime:SetScript("OnClick", function() filter.prime = not filter.prime; pageNo = 1; Shop.Render() end)
-    page.sort = T.FlatButton(page, "", 150, 24)
+    page.sort = T.FlatButton(page, "", 166, 24)
     page.sort:SetPoint("LEFT", page.prime, "RIGHT", 6, 0)
     page.sort:SetScript("OnClick", function()
         local i = 1
@@ -205,6 +209,7 @@ local function render(page)
     end
 
     page.prime:SetPrimary(filter.prime)
+    page.mine:SetPrimary(filter.mine)
     page.sort:SetText(L.SORT .. ": " .. L["SORT_" .. filter.sort])
 
     local list = ns.Catalog.List(filter)
@@ -380,7 +385,11 @@ function Shop.RenderProduct(light)
         if (def.made or 1) > 1 then sub = sub .. "  ·  " .. string.format(L.MAKES, def.made) end
         prod.sub:SetText(sub)
         local market = ns.Price.Market(def)
-        prod.market:SetText(market and (L.MARKET .. " " .. ns.FormatMoney(market)) or "")
+        local info = {}
+        if market then info[#info + 1] = L.MARKET .. " " .. ns.FormatMoney(market) end
+        local own = ns.Data.CanCraft(ns.db.account, state.key)
+        if own then info[#info + 1] = UI.Colored(string.format(L.YOU_CAN, ns.Bare(own)), C.good) end
+        prod.market:SetText(table.concat(info, "  ·  "))
 
         -- crafters: anyone first, then everyone who can
         local options = { { seller = "", crafter = "" } }
@@ -417,7 +426,7 @@ function Shop.RenderProduct(light)
     local items = {}
     for _, r in ipairs(rows) do
         local rname, rq, ricon = UI.ItemName(r.id)
-        local have = ns.Num(ns.Call(_G.GetItemCount, r.id, true)) or 0
+        local have = ns.ItemCount(r.id)
         local haveText = state.mode == "own" and UI.Colored(have .. "/" .. r.count, have >= r.count and C.good or C.bad) or ""
         items[#items + 1] = {
             icon = ricon,

@@ -16,13 +16,10 @@ function Cat.Info(key, def)
     if not def then return "?", nil, 1, nil end
     local name, icon, quality, class
     if def.item then
-        local n, _, q = ns.Call(_G.GetItemInfo, def.item)
-        name, quality = ns.Str(n), ns.Num(q)
-        local _, _, _, _, ic, cl = ns.Call(_G.GetItemInfoInstant or function() end, def.item)
-        icon, class = ns.Plain(ic), ns.Num(cl)
+        name, quality = ns.ItemInfo(def.item)
+        icon, class = ns.ItemInstant(def.item)
     elseif def.spell then
-        name = ns.Str((ns.Call(_G.GetSpellInfo, def.spell)))
-        icon = ns.Plain(select(3, ns.Call(_G.GetSpellInfo, def.spell)))
+        name, icon = ns.SpellInfo(def.spell)
     end
     return name or def.name or "?", icon or def.icon, quality or 1, class
 end
@@ -53,7 +50,8 @@ function Cat.Popularity()
     return count
 end
 
--- Products after filters. filter = { category, prof, search, prime, sort ("name" | "popular" | "price") }
+-- Products after filters. filter = { category, prof, search, prime, mine, sort ("name" | "popular" | "price") }
+-- Works without a group too: everything Craftline remembers is in the list.
 function Cat.List(filter)
     filter = filter or {}
     local online = ns.Sync and ns.Sync.OnlineAccounts() or {}
@@ -71,14 +69,17 @@ function Cat.List(filter)
                 cr.online = online[cr.account] and true or false
                 if cr.online then prime = true end
             end
+            local mine = false
+            for _, cr in ipairs(crafters) do if cr.account == ns.db.account then mine = true end end
             local keep = (not filter.category or filter.category == "all" or filter.category == category)
+                and (not filter.mine or mine)
                 and (not filter.prof or filter.prof == def.prof)
                 and (not filter.prime or prime)
                 and (not search or name:lower():find(search, 1, true) ~= nil)
             if keep then
                 out[#out + 1] = {
                     key = key, def = def, name = name, icon = icon, quality = quality, category = category,
-                    crafters = crafters, prime = prime, popular = popular[key] or 0,
+                    crafters = crafters, prime = prime, mine = mine, popular = popular[key] or 0,
                 }
             end
         end

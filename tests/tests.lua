@@ -17,14 +17,15 @@ end
 local function reset()
     STUB.frames, STUB.sent, STUB.items, STUB.bags, STUB.prices, STUB.vendor = {}, {}, {}, {}, {}, {}
     STUB.name, STUB.realm, STUB.class, STUB.group, STUB.party = "Drakner", "Forever", "WARRIOR", nil, {}
-    STUB.now, STUB.clock, STUB.trade = 1000, 1700000000, nil
+    STUB.now, STUB.clock, STUB.trade, STUB.validEvent = 1000, 1700000000, nil, nil
 end
 
 -- A client: its own addon instance and SavedVariables, playing one character.
-local function client(name, db, class)
+local function client(name, db, class, extra)
     local c = { name = name, class = class or "WARRIOR" }
     local env, writes, store = MakeEnv()
     if db then rawset(env, "CraftlineDB", db) end
+    for k, v in pairs(extra or {}) do rawset(env, k, v) end
     local ns = {}
     STUB.name, STUB.class = name, c.class
     LoadAddon(ReadToc(), env, ns)
@@ -158,6 +159,67 @@ test("scanning a profession window", function()
     eq(as(c, c.ns.Scan.Run, "trade"), false)
     eq(c.ns.Data.RecipeCount("Drakner-Forever"), 3)
     STUB.trade = nil
+end)
+
+-- The modern client's professions API (WoW Forever), with Tailoring open.
+local function modernTrade()
+    local valid = { TRADE_SKILL_SHOW = true, TRADE_SKILL_LIST_UPDATE = true, TRADE_SKILL_DATA_SOURCE_CHANGED = true,
+        NEW_RECIPE_LEARNED = true, PLAYER_ENTERING_WORLD = true, CHAT_MSG_ADDON = true, GROUP_ROSTER_UPDATE = true,
+        GET_ITEM_INFO_RECEIVED = true, BAG_UPDATE_DELAYED = true, ADDON_LOADED = true }
+    local recipes = {
+        [3915] = { info = { learned = true, name = "Bolzen aus Wollstoff", icon = 1 },
+            sch = { productItemID = 2997, quantityMin = 1, reagentSlotSchematics = {
+                { reagentType = 1, required = true, quantityRequired = 3, reagents = { { itemID = 2592 } } } } } },
+        [7867] = { info = { learned = true, name = "Kleiner Seidenbeutel", icon = 2 },
+            sch = { productItemID = 4245, quantityMin = 1, reagentSlotSchematics = {
+                { reagentType = 1, required = true, quantityRequired = 4, reagents = { { itemID = 4306 } } },
+                { reagentType = 1, required = true, quantityRequired = 1, reagents = { { itemID = 2321 } } },
+                { reagentType = 0, required = false, quantityRequired = 1, reagents = { { itemID = 9999 } } } } } },
+        [9999] = { info = { learned = false, name = "Noch nicht gelernt" }, sch = { productItemID = 1, reagentSlotSchematics = {} } },
+        [7418] = { info = { learned = true, name = "Armschiene - Schwache Gesundheit", icon = 3 },
+            sch = { productItemID = 0, quantityMin = 1, reagentSlotSchematics = {
+                { reagentType = 1, required = true, quantityRequired = 1, reagents = { { itemID = 10940 } } } } } },
+    }
+    local state = { linked = false }
+    local api = {
+        IsTradeSkillReady = function() return true end,
+        IsTradeSkillLinked = function() return state.linked end,
+        GetBaseProfessionInfo = function() return { professionID = 197, professionName = "Schneiderei", skillLevel = 120, maxSkillLevel = 150 } end,
+        GetChildProfessionInfo = function() return { professionID = 0, skillLevel = 0, maxSkillLevel = 0 } end,
+        GetAllRecipeIDs = function() local out = {}; for id in pairs(recipes) do out[#out + 1] = id end; table.sort(out); return out end,
+        GetRecipeInfo = function(id) return recipes[id].info end,
+        GetRecipeSchematic = function(id) return recipes[id].sch end,
+    }
+    local registered = {}
+    return {
+        C_TradeSkillUI = api,
+        C_EventUtils = { IsEventValid = function(e) return valid[e] == true end },
+    }, state
+end
+
+test("modern client: unknown events are skipped, the professions window is read", function()
+    reset()
+    local extra, state = modernTrade()
+    STUB.validEvent = extra.C_EventUtils.IsEventValid
+    local c = client("Drakner", nil, nil, extra)
+    assert(c.events.events.CHAT_MSG_ADDON, "CHAT_MSG_ADDON not registered")
+    assert(c.events.events.TRADE_SKILL_LIST_UPDATE, "list update not registered")
+    eq(c.events.events.CRAFT_SHOW, nil)
+    eq(c.events.events.TRADE_SKILL_UPDATE, nil)
+    fire(c, "TRADE_SKILL_LIST_UPDATE")
+    local ch = c.db.chars["Drakner-Forever"]
+    assert(ch, "nothing scanned")
+    eq(ch.profs.tailoring.rank, 120); eq(ch.profs.tailoring.max, 150)
+    eq(c.ns.Data.RecipeCount("Drakner-Forever"), 3)
+    eq(#c.db.recipes.i4245.reagents, 2, "optional reagent left out")
+    local ench = c.db.recipes.e7418
+    assert(ench, "enchant missing"); eq(ench.spell, 7418); eq(ench.item, nil)
+    eq(c.ns.Catalog.Category("e7418"), "enchant")
+    -- someone else's linked profession is not ours
+    state.linked = true
+    local c2 = client("Elara", nil, nil, extra)
+    fire(c2, "TRADE_SKILL_SHOW")
+    eq(c2.db.chars["Elara-Forever"], nil)
 end)
 
 test("long messages are split and put back together", function()
@@ -356,6 +418,28 @@ test("someone leaving the group is no longer Prime", function()
     STUB.group = nil
     fire(a, "GROUP_ROSTER_UPDATE")
     eq(next(a.ns.Sync.Peers()), nil)
+end)
+
+test("solo: own and remembered recipes in the shop, orders wait for the group", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1, profs = { alchemy = { rank = 1, max = 75, recipes = { i118 = true } } } }
+    c.db.recipes.i118 = { item = 118, made = 1, prof = "alchemy", reagents = { { 2447, 1 }, { 765, 1 } } }
+    local Cat = c.ns.Catalog
+    eq(#as(c, Cat.List, {}), 4, "everything remembered")
+    eq(#as(c, Cat.List, { mine = true }), 3, "only mine")
+    eq(#as(c, Cat.List, { prime = true }), 3, "Prime solo = own")
+    -- ordering while alone: kept, sent when the group forms
+    local o = as(c, c.ns.Orders.New, { key = "i118", qty = 1, seller = "acc-e", crafter = "Elara-Forever", mode = "own", tip = 0 })
+    as(c, c.ns.Sync.SendOrder, o)
+    eq(c.ns.Comm.Pending(), 0)
+    assert(c.db.orders[o.id], "order lost")
+    as(c, function()
+        c.ns.UI.Show("shop")
+        c.ns.Shop.filter.mine = true; c.ns.Shop.Render()
+        c.ns.Shop.Open("i2997")
+    end)
 end)
 
 test("the window: every tab, the product window and an order", function()

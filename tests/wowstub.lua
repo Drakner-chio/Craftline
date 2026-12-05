@@ -17,7 +17,14 @@ local function newFrame()
                 self.scripts[name] = function(...) if old then old(...) end; fn(...) end
             end
         end
-        if k == "RegisterEvent" then return function(self, e) self.events[e] = true end end
+        if k == "RegisterEvent" then
+            return function(self, e)
+                -- like the game: an event the client doesn't know is an error
+                local valid = STUB.validEvent
+                if valid and not valid(e) then error('Attempt to register unknown event "' .. e .. '"') end
+                self.events[e] = true
+            end
+        end
         if k == "UnregisterEvent" then return function(self, e) self.events[e] = nil end end
         if k == "Show" then return function(self) self.shown = true end end
         if k == "Hide" then return function(self) self.shown = false end end

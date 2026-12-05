@@ -3,7 +3,8 @@ local _, ns = ...
 -- Reads the recipes from an open profession window. The game only tells an
 -- addon about recipes while that window is open, so every character has to
 -- open each profession once (and after learning new recipes).
--- Two windows: trade skills (most professions) and crafts (enchanting, poisons).
+-- Modern client (WoW Forever): C_TradeSkillUI. Classic clients: two windows,
+-- trade skills (most professions) and crafts (enchanting, poisons).
 local S = {}
 ns.Scan = S
 
@@ -81,9 +82,83 @@ S.CRAFT = {
     icon = function(i) return _G.GetCraftIcon(i) end,
 }
 
--- Scans the open window of that kind ("trade" or "craft"). True if something changed.
+-- ---------------------------------------------------------------------------
+-- Modern client (WoW Forever): one professions window, C_TradeSkillUI.
+-- Only reads; never selects a recipe or touches Blizzard's window.
+-- ---------------------------------------------------------------------------
+local BASIC = 1   -- Enum.CraftingReagentType.Basic
+
+local function modernApi()
+    local t = _G.C_TradeSkillUI
+    if type(t) == "table" and type(t.GetAllRecipeIDs) == "function" and type(t.GetRecipeSchematic) == "function" then return t end
+    return nil
+end
+S.Modern = modernApi
+
+-- The window shows someone else's recipes (a link), the guild's or an NPC's: not ours.
+local function notOurs(t)
+    for _, fn in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting", "IsRuneforging" }) do
+        if ns.IsTrue(ns.Call(t[fn])) then return true end
+    end
+    return false
+end
+
+local function readModern(t)
+    if t.IsTradeSkillReady and ns.Call(t.IsTradeSkillReady) == false then return nil end
+    if notOurs(t) then return nil end
+    local base = ns.Call(t.GetBaseProfessionInfo)
+    if type(base) ~= "table" then return nil end
+    local prof = ns.Data.ProfById(ns.Num(base.professionID)) or ns.Data.ProfKey(ns.Str(base.professionName))
+    if not prof then return nil end
+    -- the skill: the expansion tier if there is one, else the base profession
+    local child = ns.Call(t.GetChildProfessionInfo)
+    local rank, max = ns.Num(base.skillLevel), ns.Num(base.maxSkillLevel)
+    if type(child) == "table" and (ns.Num(child.maxSkillLevel) or 0) > 0 then
+        rank, max = ns.Num(child.skillLevel), ns.Num(child.maxSkillLevel)
+    end
+    local recipes = {}
+    local ids = ns.Call(t.GetAllRecipeIDs)
+    for _, recipeID in ipairs(type(ids) == "table" and ids or {}) do
+        local info = ns.Call(t.GetRecipeInfo, recipeID)
+        if type(info) == "table" and info.learned == true and not info.isDummyRecipe and not info.isGatheringRecipe
+            and not info.isRecraft then
+            local sch = ns.Call(t.GetRecipeSchematic, recipeID, false)
+            if type(sch) == "table" then
+                local item = ns.Num(sch.productItemID)
+                if item == 0 then item = nil end
+                local reagents, ok = {}, true
+                for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
+                    local required = slot.required ~= false and (slot.reagentType == nil or slot.reagentType == BASIC)
+                    if required then
+                        local first = slot.reagents and slot.reagents[1]
+                        local id = first and ns.Num(first.itemID)
+                        local count = ns.Num(slot.quantityRequired)
+                        if id and count and count > 0 then reagents[#reagents + 1] = { id, count } else ok = false end
+                    end
+                end
+                if ok then
+                    recipes[(item and "i" .. item) or ("e" .. recipeID)] = {
+                        item = item, spell = not item and recipeID or nil,
+                        made = math.max(1, ns.Num(sch.quantityMin) or 1),
+                        icon = ns.Plain(info.icon), prof = prof, name = ns.Str(info.name), reagents = reagents,
+                    }
+                end
+            end
+        end
+    end
+    return prof, rank, max, recipes
+end
+S._readModern = readModern
+
+-- Scans the open window ("trade" or "craft" in the classic client). True if something changed.
 function S.Run(kind)
-    local prof, rank, max, recipes = read(kind == "craft" and S.CRAFT or S.TRADE)
+    local prof, rank, max, recipes
+    local t = modernApi()
+    if t and kind ~= "craft" then
+        prof, rank, max, recipes = readModern(t)
+    else
+        prof, rank, max, recipes = read(kind == "craft" and S.CRAFT or S.TRADE)
+    end
     if not prof then return false end
     return ns.Data.SaveOwn(prof, rank, max, recipes)
 end

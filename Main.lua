@@ -71,10 +71,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Sync.OnChange(onSync)
         ns.UpdateMinimapButton()
         ns.Options.Register()
-        for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW",
-            "CRAFT_UPDATE", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED" }) do
-            self:RegisterEvent(e)
-        end
+        -- the modern client has TRADE_SKILL_LIST_UPDATE, the classic one
+        -- TRADE_SKILL_UPDATE and CRAFT_*; only known events get registered
+        ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",
+            "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
+            "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" })
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
@@ -85,7 +86,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.UI.Restyle()
         -- the first roster check after a login or /reload says hello to the group
         ns.Sync.Roster()
-    elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
+    elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
+        or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" or event == "NEW_RECIPE_LEARNED" then
         scanSoon("trade")
     elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
         scanSoon("craft")

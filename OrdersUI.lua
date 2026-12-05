@@ -189,7 +189,7 @@ local function missingFor(o)
     local parts = {}
     for _, r in ipairs(def and def.reagents or {}) do
         local need = r[2] * (o.qty or 1)
-        local have = ns.Num(ns.Call(_G.GetItemCount, r[1], true)) or 0
+        local have = ns.ItemCount(r[1])
         if have < need then parts[#parts + 1] = (need - have) .. "× " .. (UI.ItemName(r[1])) end
     end
     return #parts > 0 and table.concat(parts, ", ") or nil

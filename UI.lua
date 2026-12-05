@@ -52,8 +52,8 @@ function UI.RecipeTip(owner, def, extra)
     if def.item then
         ok = pcall(tip.SetHyperlink, tip, "item:" .. def.item)
     elseif def.spell then
-        ok = pcall(tip.SetHyperlink, tip, "enchant:" .. def.spell)
-        if not ok and tip.SetSpellByID then ok = pcall(tip.SetSpellByID, tip, def.spell) end
+        if tip.SetSpellByID then ok = pcall(tip.SetSpellByID, tip, def.spell) end
+        if not ok then ok = pcall(tip.SetHyperlink, tip, "enchant:" .. def.spell) end
     end
     if not ok then tip:AddLine((ns.Catalog.Info(nil, def))) end
     for _, line in ipairs(extra or {}) do tip:AddLine(line, 1, 1, 1, true) end
@@ -70,10 +70,9 @@ function UI.ItemTip(owner, id, extra)
 end
 
 function UI.ItemName(id)
-    local name, _, q = ns.Call(_G.GetItemInfo, id)
-    name = ns.Str(name)
-    local icon = ns.Plain(select(5, ns.Call(_G.GetItemInfoInstant or function() end, id)))
-    return name or ("#" .. tostring(id)), ns.Num(q) or 1, icon
+    local name, q = ns.ItemInfo(id)
+    local icon = ns.ItemInstant(id)
+    return name or ("#" .. tostring(id)), q or 1, icon
 end
 
 function UI.Whisper(name)

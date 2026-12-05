@@ -60,6 +60,52 @@ function ns.Call(fn, ...)
     return passResults(pcall(fn, ...))
 end
 
+-- Item and spell queries: C_Item / C_Spell in the modern client, the old
+-- globals as fallback.
+local function pick(ns2, name)
+    local t = _G[ns2]
+    if type(t) == "table" and type(t[name]) == "function" then return t[name] end
+    return _G[name]
+end
+
+-- name, quality (nil while the game doesn't know the item yet)
+function ns.ItemInfo(id)
+    local name, _, quality = ns.Call(pick("C_Item", "GetItemInfo"), id)
+    return ns.Str(name), ns.Num(quality)
+end
+
+-- icon, item class id (known at once)
+function ns.ItemInstant(id)
+    local _, _, _, _, icon, class = ns.Call(pick("C_Item", "GetItemInfoInstant"), id)
+    return ns.Plain(icon), ns.Num(class)
+end
+
+-- count in bags and bank
+function ns.ItemCount(id)
+    return ns.Num(ns.Call(pick("C_Item", "GetItemCount"), id, true)) or 0
+end
+
+-- name, icon of a spell
+function ns.SpellInfo(id)
+    local S = _G.C_Spell
+    if type(S) == "table" and type(S.GetSpellName) == "function" then
+        return ns.Str(ns.Call(S.GetSpellName, id)), ns.Plain(ns.Call(S.GetSpellTexture, id))
+    end
+    local name, _, icon = ns.Call(_G.GetSpellInfo, id)
+    return ns.Str(name), ns.Plain(icon)
+end
+
+-- Registers events the client knows; unknown ones are skipped instead of
+-- raising an error (classic and modern clients differ).
+function ns.RegisterEvents(frame, list)
+    local valid = _G.C_EventUtils and _G.C_EventUtils.IsEventValid
+    for _, e in ipairs(list) do
+        if not valid or ns.Call(valid, e) == true then
+            pcall(frame.RegisterEvent, frame, e)
+        end
+    end
+end
+
 -- Server time (the same on every client), else the local clock.
 function ns.Now()
     return ns.Num(ns.Call(_G.GetServerTime)) or ns.Num(ns.Call(_G.time)) or 0

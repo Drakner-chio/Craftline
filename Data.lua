@@ -23,9 +23,15 @@ local PROF = {
     mining = { "Mining", "Bergbau", "Smelting", "Verhüttung" },
     jewelcrafting = { "Jewelcrafting", "Juwelierskunst" },
     poisons = { "Poisons", "Gifte" },
+    inscription = { "Inscription", "Inschriftenkunde" },
 }
+-- skill line ids of the professions (modern client)
+local BY_ID = { [171] = "alchemy", [164] = "blacksmithing", [333] = "enchanting", [202] = "engineering",
+    [165] = "leatherworking", [197] = "tailoring", [185] = "cooking", [129] = "firstaid", [186] = "mining",
+    [755] = "jewelcrafting", [773] = "inscription" }
+function D.ProfById(id) return id and BY_ID[id] or nil end
 D.PROFS = { "alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring",
-    "cooking", "firstaid", "mining", "jewelcrafting", "poisons" }
+    "cooking", "firstaid", "mining", "jewelcrafting", "inscription", "poisons" }
 local byName = {}
 for key, names in pairs(PROF) do
     for _, n in ipairs(names) do byName[n:lower()] = key end
