@@ -318,7 +318,9 @@ local MID, BOX = 248, 530
 local function buildProduct()
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
     T.Apply()
-    prod = T.Window(760, 560, "productPos", "DIALOG")
+    prod = T.Window(760, 560, "productPos", "DIALOG", "CraftlineProductWindow")
+
+    UI.EscClose(prod)
 
     -- picture
     prod.tile = UI.Tile(prod, 220, 220, 168)

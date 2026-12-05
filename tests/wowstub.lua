@@ -26,8 +26,21 @@ local function newFrame()
             end
         end
         if k == "UnregisterEvent" then return function(self, e) self.events[e] = nil end end
-        if k == "Show" then return function(self) self.shown = true end end
-        if k == "Hide" then return function(self) self.shown = false end end
+        if k == "Show" then
+            return function(self)
+                local was = self.shown
+                self.shown = true
+                if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
+            end
+        end
+        if k == "Hide" then
+            return function(self)
+                local was = self.shown
+                self.shown = false
+                if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+            end
+        end
+        if k == "GetName" then return function(self) return self.globalName end end
         if k == "IsShown" then return function(self) return self.shown end end
         if k == "CreateFontString" or k == "CreateTexture" or k == "CreateLine" then
             return function()

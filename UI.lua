@@ -341,6 +341,45 @@ function UI.TextDialog(title, hint, text, onOk)
 end
 
 ---------------------------------------------------------------------------
+-- ESC: closes the product window first, then the shop.
+-- The game closes every frame named in UISpecialFrames on ESC; only the
+-- topmost Craftline window is in that list at any time. The list is changed
+-- a frame later, never while the game is going through it.
+---------------------------------------------------------------------------
+local escFrames = {}   -- in order: shop window, product window
+
+local function updateEsc()
+    local list = _G.UISpecialFrames
+    if type(list) ~= "table" then return end
+    for i = #list, 1, -1 do
+        for _, f in ipairs(escFrames) do
+            if list[i] == f.escName then table.remove(list, i); break end
+        end
+    end
+    for i = #escFrames, 1, -1 do
+        local f = escFrames[i]
+        if f:IsShown() then
+            list[#list + 1] = f.escName
+            return
+        end
+    end
+end
+
+local function updateEscSoon()
+    local after = _G.C_Timer and _G.C_Timer.After
+    if after then after(0, updateEsc) else updateEsc() end
+end
+
+function UI.EscClose(frame)
+    local name = frame.GetName and frame:GetName()
+    if type(name) ~= "string" then return end
+    frame.escName = name
+    escFrames[#escFrames + 1] = frame
+    frame:HookScript("OnShow", updateEscSoon)
+    frame:HookScript("OnHide", updateEscSoon)
+end
+
+---------------------------------------------------------------------------
 -- Window
 ---------------------------------------------------------------------------
 local function fillTex(frame, c, layer)
@@ -385,7 +424,8 @@ end
 local function build()
     local T, L = ns.Theme, ns.L
     T.Apply()
-    win = T.Window(UI.WIDTH, UI.HEIGHT, "windowPos", "HIGH")
+    win = T.Window(UI.WIDTH, UI.HEIGHT, "windowPos", "HIGH", "CraftlineWindow")
+    UI.EscClose(win)
     win:SetSubtitle(ns.version ~= "dev" and ns.version or nil)
 
     -- top bar: logo, search, links, cart

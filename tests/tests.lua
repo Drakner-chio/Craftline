@@ -469,6 +469,26 @@ test("cart: lines add up, checkout places the orders", function()
     eq(c.ns.Shop.AlsoBought("i118")[1], "i2997")
 end)
 
+test("ESC closes the product window first, then the shop", function()
+    reset()
+    local special = {}
+    local c = client("Drakner", nil, nil, { UISpecialFrames = special })
+    scanTailoring(c)
+    local function has(name) for _, n in ipairs(special) do if n == name then return true end end return false end
+    as(c, function()
+        c.ns.UI.Show("shop")
+        assert(has("CraftlineWindow"), "shop not closable")
+        c.ns.Shop.Open("i4245")
+        assert(has("CraftlineProductWindow"), "product not closable")
+        eq(has("CraftlineWindow"), false, "ESC would close both")
+    end)
+    local prodFrame
+    for _, f in ipairs(STUB.frames) do if f.globalName == "CraftlineProductWindow" then prodFrame = f end end
+    as(c, function() prodFrame:Hide() end)
+    assert(has("CraftlineWindow"), "shop not closable again")
+    eq(has("CraftlineProductWindow"), false)
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

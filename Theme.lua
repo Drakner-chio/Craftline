@@ -284,8 +284,8 @@ end
 
 -- A window: panel, header with logo, name and subtitle, a close cross; dragged
 -- by the header, its place kept in CraftlineDB[posKey]. No global name.
-function T.Window(width, height, posKey, strata)
-    local f = CreateFrame("Frame", nil, UIParent)
+function T.Window(width, height, posKey, strata, globalName)
+    local f = CreateFrame("Frame", globalName, UIParent)
     f:SetSize(width, height)
     f:SetFrameStrata(strata or "HIGH")
     -- a click brings the window to the front of its layer
