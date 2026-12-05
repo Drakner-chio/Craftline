@@ -108,7 +108,13 @@ function UI.ShopButton(parent, text, width, height, color, colorHi)
     b:SetSize(width, height or 26)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
-    local fs = T.Text(b, text or "", 12, { 0.08, 0.08, 0.09 })
+    -- dark text without outline or shadow: an outline smears on a light button
+    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local font = (T.style and T.style.font) or T.FONT
+    if not pcall(fs.SetFont, fs, font, 13, "") then pcall(fs.SetFont, fs, T.FONT, 13, "") end
+    if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+    fs:SetTextColor(0.08, 0.08, 0.09)
+    fs:SetText(text or "")
     fs:SetPoint("CENTER")
     fs:SetJustifyH("CENTER")
     b:SetFontString(fs)

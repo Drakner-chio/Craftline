@@ -168,7 +168,9 @@ end
 function T.Apply()
     local st = T.Style()
     T.style = st
-    C.win = st.win
+    -- the skin's colour, but always opaque: a shop full of text stays readable
+    -- in front of the game world and of the shop page behind the product window
+    C.win = { st.win[1], st.win[2], st.win[3], 1 }
     C.edge = st.edge
     C.accent = st.accent
     C.accentHi = lighter(st.accent, 0.18)
