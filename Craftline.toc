@@ -11,6 +11,7 @@
 ## AddonCompartmentFuncOnEnter: Craftline_OnCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Craftline_OnCompartmentLeave
 ## X-License: MIT
+## X-Curse-Project-ID: 1854141
 ## X-Website: https://github.com/Drakner-chio/Craftline
 ## X-Category: Professions
 
