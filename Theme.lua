@@ -285,7 +285,9 @@ end
 function T.Window(width, height, posKey, strata)
     local f = CreateFrame("Frame", nil, UIParent)
     f:SetSize(width, height)
-    f:SetFrameStrata(strata or "MEDIUM")
+    f:SetFrameStrata(strata or "HIGH")
+    -- a click brings the window to the front of its layer
+    if f.SetToplevel then f:SetToplevel(true) end
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)

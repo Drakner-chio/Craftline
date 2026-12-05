@@ -194,7 +194,10 @@ local function build(page)
     Shop.page = page
 end
 
-local function check(on) return on and "|cff4fc3f7■|r " or "|cff6b7280□|r " end
+-- tick box from game textures (WoW's font has no box characters)
+local function check(on)
+    return on and "|TInterface\\RAIDFRAME\\ReadyCheck-Ready:14:14:0:0|t " or "|TInterface\\Buttons\\UI-CheckBox-Up:16:16:0:0|t "
+end
 
 local function render(page)
     local L = ns.L
@@ -315,7 +318,7 @@ local MID, BOX = 248, 530
 local function buildProduct()
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
     T.Apply()
-    prod = T.Window(760, 560, "productPos", "HIGH")
+    prod = T.Window(760, 560, "productPos", "DIALOG")
 
     -- picture
     prod.tile = UI.Tile(prod, 220, 220, 110)
@@ -398,7 +401,7 @@ local function buildProduct()
 
     local qcap = T.Caption(box, L.QTY)
     qcap:SetPoint("TOPLEFT", 12, -128)
-    prod.minus = T.FlatButton(box, "−", 24, 22)
+    prod.minus = T.FlatButton(box, "-", 24, 22)
     prod.minus:SetPoint("TOPLEFT", 70, -122)
     prod.minus:SetScript("OnClick", function() state.qty = math.max(1, state.qty - 1); Shop.RenderProduct() end)
     prod.qty = T.Text(box, "1", 14)

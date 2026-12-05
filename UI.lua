@@ -306,7 +306,7 @@ local dialog
 function UI.TextDialog(title, hint, text, onOk)
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
     if not dialog then
-        dialog = T.Window(420, 120, "dialogPos", "DIALOG")
+        dialog = T.Window(420, 120, "dialogPos", "FULLSCREEN_DIALOG")
         dialog.hint = T.Text(dialog, "", 11, C.muted)
         dialog.hint:SetPoint("TOPLEFT", 12, -38)
         dialog.hint:SetWidth(396)
@@ -364,7 +364,7 @@ end
 local function build()
     local T, L = ns.Theme, ns.L
     T.Apply()
-    win = T.Window(UI.WIDTH, UI.HEIGHT, "windowPos")
+    win = T.Window(UI.WIDTH, UI.HEIGHT, "windowPos", "HIGH")
     win:SetSubtitle(ns.version ~= "dev" and ns.version or nil)
 
     -- top bar: logo, search, links, cart

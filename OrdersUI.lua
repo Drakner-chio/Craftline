@@ -78,7 +78,7 @@ local function buildCart(page)
     page.empty = T.Text(page, L.CART_EMPTY, 13, C.muted)
     page.empty:SetPoint("TOPLEFT", 16, -70)
 
-    page.minus = bottomButton(page, "−", 12, 30)
+    page.minus = bottomButton(page, "-", 12, 30)
     page.minus:SetScript("OnClick", function()
         local it = page.selected and ns.Cart.Items()[page.selected]
         if it then ns.Cart.SetQty(page.selected, it.qty - 1) end

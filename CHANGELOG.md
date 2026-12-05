@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta2 – 2026-12-05
+
+- Fenster liegen jetzt über Aktionsleisten, Wegpunkten und Einheitenfenstern (Ebene HIGH, Produktfenster darüber, Rezension ganz oben); ein Klick holt ein Fenster nach vorn
+- Häkchen bei den Filtern und das Minus beim Produkt als Spielgrafik bzw. normales Zeichen (WoWs Schrift kannte die Zeichen nicht und zeigte „?“)
+
 ## 0.2.0 – 2026-12-05
 
 Neuer Look im Stil eines Online-Shops (eigene Farben, keine fremden Marken).
