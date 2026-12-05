@@ -3,6 +3,7 @@
 ## 0.2.0-beta3 – 2026-12-05
 
 - Größere Bilder: Karten 84 statt 56 Pixel, Produktfenster 168 statt 110
+- Kopfleiste: Untertitel unter dem Logo überschneidet das Suchfeld nicht mehr
 - Mats im Produktfenster: eigene Anzahl direkt hinter dem Namen, Preis in eigener Spalte (überlappte vorher)
 
 ## 0.2.0-beta2 – 2026-12-05
