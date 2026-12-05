@@ -23,6 +23,7 @@ Scan.lua
 Price.lua
 Catalog.lua
 Orders.lua
+Cart.lua
 Comm.lua
 Sync.lua
 UI.lua

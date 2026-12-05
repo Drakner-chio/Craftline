@@ -442,6 +442,26 @@ test("solo: own and remembered recipes in the shop, orders wait for the group", 
     end)
 end)
 
+test("cart: lines add up, checkout places the orders", function()
+    reset()
+    local c = client("Drakner")
+    c.db.recipes.i118 = { item = 118, made = 1, prof = "alchemy", reagents = { { 2447, 1 }, { 765, 1 } } }
+    c.db.recipes.i2997 = { item = 2997, made = 1, prof = "tailoring", reagents = { { 2592, 3 } } }
+    STUB.prices[2447], STUB.prices[765], STUB.prices[2592] = 50, 20, 100
+    local Cart = c.ns.Cart
+    as(c, Cart.Add, { key = "i118", qty = 2, seller = "acc-e", crafter = "Elara-Forever", mode = "buy", tip = 100 })
+    as(c, Cart.Add, { key = "i118", qty = 3, seller = "acc-e", crafter = "Elara-Forever", mode = "buy", tip = 50 })
+    as(c, Cart.Add, { key = "i2997", qty = 1, seller = "", mode = "own", tip = 500 })
+    eq(#Cart.Items(), 2); eq(Cart.Count(), 6)
+    local total = Cart.Total()
+    eq(total, 5 * 70 + 150 + 500)
+    local orders = as(c, Cart.Checkout)
+    eq(#orders, 2); eq(#Cart.Items(), 0)
+    eq(#as(c, c.ns.Orders.ForBuyer), 2)
+    -- "customers also ordered"
+    eq(c.ns.Shop.AlsoBought("i118")[1], "i2997")
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")
@@ -456,11 +476,14 @@ test("the window: every tab, the product window and an order", function()
         created = 1, updated = 1, by = "acc-e", rating = 0, review = "" }
     as(c, function()
         local ns = c.ns
-        for _, tab in ipairs({ "shop", "orders", "sales", "crafters" }) do ns.UI.Show(tab) end
+        for _, tab in ipairs({ "shop", "cart", "orders", "sales", "crafters" }) do ns.UI.Show(tab) end
+        ns.Shop.SetCategory("container")
+        ns.Shop.filter.minRating = 4; ns.Shop.Render(); ns.Shop.filter.minRating = nil
+        ns.Shop.filter.sort = "rating"; ns.Shop.Render()
         ns.UI.Show("shop")
         ns.Shop.filter.sort = "popular"; ns.Shop.Render()
         ns.Shop.filter.sort = "price"; ns.Shop.Render()
-        ns.Shop.page.search:SetText("beutel")
+        ns.UI.search:SetText("beutel")
         ns.Shop.Open("i118")
         ns.Shop.RenderProduct()
         ns.Shop.PlaceOrder()

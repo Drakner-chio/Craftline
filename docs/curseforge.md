@@ -4,7 +4,7 @@
 
 ## Features
 - **Shop** with all recipes of your group, sorted by category and profession, with search
-- **Prime**: crafters who are in your group right now
+- **Express**: crafters who are in your group right now
 - **Product page**: pick a crafter or wish to anyone who can craft it; mats with **Auctionator** prices and what you already have; choose *I bring the mats* or *Crafter buys the mats*, quantity, tip and a note
 - **My orders**: status from ordered to received, cancel, star ratings and short reviews
 - **Sales**: accept, decline, mats received, crafted, handed over; missing mats and a shopping list

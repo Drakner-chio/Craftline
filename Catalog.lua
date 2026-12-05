@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- The shop's product list: every recipe the group can craft, with its
 -- name and icon in the player's own language, a category, the crafters
--- (Prime = their player is in the group right now) and filters.
+-- (Express = their player is in the group right now) and filters.
 local Cat = {}
 ns.Catalog = Cat
 

@@ -140,6 +140,6 @@ SlashCmdList["CRAFTLINE"] = function(msg)
     else
         -- anything else: search the shop
         ns.UI.Show("shop")
-        if ns.Shop.page then ns.Shop.page.search:SetText(msg) end
+        if ns.UI.search then ns.UI.search:SetText(msg) end
     end
 end

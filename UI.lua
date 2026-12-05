@@ -1,17 +1,34 @@
 local _, ns = ...
 
--- The main window: Shop, My orders, Sales (crafter's side), Crafters.
--- Pages live in Shop.lua and OrdersUI.lua; this file has the window,
--- the tabs and the shared bits (lists with icons, tooltips, a text dialog).
+-- The main window, laid out like an online shop: a top bar with the logo,
+-- a big search field and links (orders, sales, crafters, cart), a category
+-- bar below, the pages underneath. Own colours (Craftline blue and WoW
+-- gold); no real shop's name, logo or colour scheme.
+-- Pages live in Shop.lua and OrdersUI.lua; this file has the window and the
+-- shared bits (lists with icons, tooltips, shop buttons, stars, a text dialog).
 local UI = {}
 ns.UI = UI
 UI.tab = "shop"
 
-UI.WIDTH, UI.HEIGHT = 800, 560
+UI.WIDTH, UI.HEIGHT = 900, 610
+UI.TOP = 102          -- title bar + top bar + category bar
+-- shop colours, the same in every look
+UI.S = {
+    bar      = { 0.10, 0.13, 0.19, 1 },     -- top bar
+    nav      = { 0.15, 0.19, 0.26, 1 },     -- category bar
+    navHi    = { 0.22, 0.27, 0.36, 1 },
+    tile     = { 0.95, 0.95, 0.93, 1 },     -- light picture tile behind icons
+    gold     = { 0.96, 0.77, 0.30, 1 },     -- WoW gold: cart button, stars, prices
+    goldHi   = { 1.00, 0.85, 0.45, 1 },
+    blue     = { 0.31, 0.765, 0.969, 1 },   -- Craftline blue: order button, links
+    blueHi   = { 0.50, 0.85, 1.0, 1 },
+    green    = { 0.40, 0.85, 0.50, 1 },     -- delivery lines
+    ribbon   = { 0.85, 0.42, 0.20, 1 },     -- "Bestseller"
+}
 UI.ROW_H = 22
-local win, tabs, pages = nil, {}, {}
+local win, pages = nil, {}
 UI.pages = {}   -- id -> { label, build, render }, filled by the page files
-UI.order = { "shop", "orders", "sales", "crafters" }
+UI.order = { "shop", "cart", "orders", "sales", "crafters" }
 
 function UI.Colored(text, c) return "|cff" .. ns.Theme.Hex(c) .. tostring(text) .. "|r" end
 
@@ -32,15 +49,116 @@ function UI.CrafterName(acc, char)
 end
 
 local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12:0:0|t"
+local STAR_OFF = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12:0:0:64:64:0:64:0:64:70:70:70|t"
 UI.STAR = STAR
 
-function UI.Stars(avg, count)
-    if not avg then return "" end
-    return string.format("%s%.1f |cff9aa0aa(%d)|r", STAR, avg, count or 0)
+-- "★★★★☆ 4.2 (7)"; no rating: "noch keine Bewertung"
+function UI.Stars(avg, count, short)
+    if not avg then return short and "" or ("|cff9aa0aa" .. ns.L.NO_RATING .. "|r") end
+    local full = math.floor(avg + 0.5)
+    local out = string.rep(STAR, full) .. string.rep(STAR_OFF, 5 - full)
+    if short then return out .. string.format(" |cff9aa0aa%d|r", count or 0) end
+    return out .. string.format(" %.1f |cff9aa0aa(%d)|r", avg, count or 0)
 end
 
-function UI.Prime()
-    return UI.Colored(ns.L.PRIME, ns.Theme.C.accent)
+function UI.StarRow(n)
+    return string.rep(STAR, n) .. string.rep(STAR_OFF, 5 - n)
+end
+
+local BOLT = "|TInterface\\Icons\\Spell_Nature_Lightning:12:12:0:0:64:64:5:59:5:59|t"
+-- "Express" = the crafter is in your group right now
+function UI.Express()
+    return BOLT .. " " .. UI.Colored(ns.L.EXPRESS, UI.S.blue)
+end
+UI.Prime = UI.Express
+
+-- best rating among the crafters of a product (for cards)
+function UI.BestRating(crafters)
+    local best, bestN
+    for _, cr in ipairs(crafters or {}) do
+        local avg, n = ns.Orders.Rating(cr.account)
+        if avg and (not best or avg > best) then best, bestN = avg, n end
+    end
+    return best, bestN
+end
+
+-- Delivery line for a product or order: who and when
+function UI.Delivery(crafters)
+    local L = ns.L
+    local online, mine
+    for _, cr in ipairs(crafters or {}) do
+        if cr.account == ns.db.account then mine = cr
+        elseif ns.Sync.IsOnline(cr.account) then online = online or cr end
+    end
+    if online then return UI.Colored(L.DELIVERY_EXPRESS, UI.S.green) end
+    if mine and #crafters == 1 then return UI.Colored(string.format(L.DELIVERY_SELF, ns.Bare(mine.char)), UI.S.green) end
+    local first = crafters and crafters[1]
+    for _, cr in ipairs(crafters or {}) do if cr.account ~= ns.db.account then first = cr; break end end
+    if first then return "|cff9aa0aa" .. string.format(L.DELIVERY_LATER, ns.Data.AccountName(first.account)) .. "|r" end
+    return ""
+end
+
+-- A shop button in a fixed colour (gold or blue) with dark text.
+function UI.ShopButton(parent, text, width, height, color, colorHi)
+    local T = ns.Theme
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width, height or 26)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    local fs = T.Text(b, text or "", 12, { 0.08, 0.08, 0.09 })
+    fs:SetPoint("CENTER")
+    fs:SetJustifyH("CENTER")
+    b:SetFontString(fs)
+    b.label = fs
+    local function paint(self)
+        local c = (self.hover and self.enabled ~= false) and colorHi or color
+        local a = self.enabled == false and 0.35 or 1
+        self.bg:SetColorTexture(c[1], c[2], c[3], a)
+    end
+    function b:SetUsable(on)
+        self.enabled = on and true or false
+        if on then self:Enable() else self:Disable() end
+        paint(self)
+    end
+    b:SetScript("OnEnter", function(self)
+        self.hover = true; paint(self)
+        if self.tip then T.ShowTip(self, { self.label:GetText() or "", self.tip }) end
+    end)
+    b:SetScript("OnLeave", function(self) self.hover = false; paint(self); T.HideTip() end)
+    paint(b)
+    return b
+end
+
+-- A light picture tile with an icon in the middle (the "product photo")
+function UI.Tile(parent, w, h, iconSize)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(w, h)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    local c = UI.S.tile
+    bg:SetColorTexture(c[1], c[2], c[3], 1)
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetSize(iconSize, iconSize)
+    f.icon:SetPoint("CENTER")
+    f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- a soft shadow under the icon, so it sits on the tile
+    local sh = f:CreateTexture(nil, "BORDER")
+    sh:SetSize(iconSize + 4, iconSize + 4)
+    sh:SetPoint("CENTER", 0, -2)
+    sh:SetColorTexture(0, 0, 0, 0.18)
+    -- ribbon in the corner ("Bestseller")
+    f.ribbon = CreateFrame("Frame", nil, f)
+    f.ribbon:SetPoint("TOPLEFT", 0, 0)
+    f.ribbon:SetSize(70, 16)
+    local rb = f.ribbon:CreateTexture(nil, "ARTWORK")
+    rb:SetAllPoints()
+    local r = UI.S.ribbon
+    rb:SetColorTexture(r[1], r[2], r[3], 1)
+    f.ribbon.text = ns.Theme.Text(f.ribbon, ns.L.BESTSELLER, 10, { 1, 1, 1 })
+    f.ribbon.text:SetPoint("CENTER")
+    f.ribbon:Hide()
+    function f:SetIcon(tex) self.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark") end
+    return f
 end
 
 -- the recipe's item or enchant in the game tooltip, extra lines below
@@ -216,40 +334,137 @@ end
 ---------------------------------------------------------------------------
 -- Window
 ---------------------------------------------------------------------------
-local function tabLabel(id)
-    local L = ns.L
-    local p = UI.pages[id]
-    local label = L[p.label]
-    if id == "sales" then
-        local n = ns.Orders.Waiting()
-        if n > 0 then label = label .. " (" .. n .. ")" end
+local function fillTex(frame, c, layer)
+    local t = frame:CreateTexture(nil, layer or "BACKGROUND")
+    t:SetAllPoints()
+    t:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
+    return t
+end
+
+-- a link in the top bar: small grey line over a bold line
+local function headerLink(parent, onClick)
+    local T = ns.Theme
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(104, 36)
+    b.hl = fillTex(b, { 1, 1, 1, 0.07 }, "HIGHLIGHT")
+    b.small = T.Text(b, "", 10, { 0.75, 0.78, 0.84 })
+    b.small:SetPoint("TOPLEFT", 6, -3)
+    b.big = T.Text(b, "", 12, { 1, 1, 1 })
+    b.big:SetPoint("TOPLEFT", 6, -17)
+    b:SetScript("OnClick", onClick)
+    function b:Set(small, big, on)
+        self.small:SetText(small or "")
+        self.big:SetText(big or "")
+        local c = on and UI.S.gold or { 1, 1, 1 }
+        self.big:SetTextColor(c[1], c[2], c[3])
     end
-    return label
+    return b
 end
 
 local function build()
-    local T = ns.Theme
+    local T, L = ns.Theme, ns.L
     T.Apply()
     win = T.Window(UI.WIDTH, UI.HEIGHT, "windowPos")
     win:SetSubtitle(ns.version ~= "dev" and ns.version or nil)
-    local x = 12
+
+    -- top bar: logo, search, links, cart
+    local bar = CreateFrame("Frame", nil, win)
+    bar:SetPoint("TOPLEFT", 1, -29)
+    bar:SetPoint("TOPRIGHT", -1, -29)
+    bar:SetHeight(46)
+    fillTex(bar, UI.S.bar)
+    local home = CreateFrame("Button", nil, bar)
+    home:SetSize(150, 46)
+    home:SetPoint("LEFT", 6, 0)
+    local logo = home:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(30, 30)
+    logo:SetPoint("LEFT", 4, 0)
+    logo:SetTexture(T.LOGO)
+    local word = T.Text(home, "Craftline", 20, { 1, 1, 1 })
+    word:SetPoint("LEFT", logo, "RIGHT", 7, 1)
+    local tag = T.Text(home, L.SHOP_TAGLINE, 9, UI.S.gold)
+    tag:SetPoint("TOPLEFT", word, "BOTTOMLEFT", 1, 0)
+    home:SetScript("OnClick", function()
+        if ns.Shop then ns.Shop.Reset() end
+        UI.Show("shop")
+    end)
+
+    UI.search = UI.Input(bar, 250, L.SEARCH_HINT)
+    UI.search:SetHeight(30)
+    UI.search:SetPoint("LEFT", home, "RIGHT", 12, 0)
+    UI.search:HookScript("OnTextChanged", function(self)
+        if ns.Shop then ns.Shop.SetSearch(self:GetText() or "") end
+    end)
+    UI.search:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        UI.Show("shop")
+    end)
+    local go = UI.ShopButton(bar, "", 34, 30, UI.S.gold, UI.S.goldHi)
+    go:SetPoint("LEFT", UI.search, "RIGHT", 0, 0)
+    local lens = go:CreateTexture(nil, "ARTWORK")
+    lens:SetSize(16, 16)
+    lens:SetPoint("CENTER")
+    lens:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    lens:SetVertexColor(0.1, 0.1, 0.1)
+    go:SetScript("OnClick", function() UI.search:ClearFocus(); UI.Show("shop") end)
+
+    UI.links = {}
+    local x = -8
+    local widths = { cart = 96, crafters = 86, sales = 94, orders = 124 }
+    for _, id in ipairs({ "cart", "crafters", "sales", "orders" }) do
+        local b = headerLink(bar, function() UI.Show(id) end)
+        b:SetWidth(widths[id])
+        if id == "cart" then
+            b.cartIcon = b:CreateTexture(nil, "ARTWORK")
+            b.cartIcon:SetSize(26, 26)
+            b.cartIcon:SetPoint("LEFT", 4, 0)
+            b.cartIcon:SetTexture(T.LOGO)
+            b.count = T.Text(b, "0", 13, UI.S.gold)
+            b.count:SetPoint("TOP", b.cartIcon, "TOP", 4, 6)
+            b.small:ClearAllPoints(); b.small:SetPoint("TOPLEFT", 34, -3)
+            b.big:ClearAllPoints(); b.big:SetPoint("TOPLEFT", 34, -17)
+        end
+        b:SetPoint("RIGHT", x, 0)
+        x = x - widths[id] - 2
+        UI.links[id] = b
+    end
+
+    -- category bar
+    local nav = CreateFrame("Frame", nil, win)
+    nav:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, 0)
+    nav:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+    nav:SetHeight(26)
+    fillTex(nav, UI.S.nav)
+    UI.nav = {}
+    local nx = 8
+    for _, cat in ipairs(ns.Catalog.CATEGORIES) do
+        local b = CreateFrame("Button", nil, nav)
+        b:SetHeight(26)
+        fillTex(b, UI.S.navHi, "HIGHLIGHT")
+        b.text = T.Text(b, L["CAT_" .. cat], 12, { 1, 1, 1 })
+        b.text:SetPoint("CENTER")
+        local w = math.max(50, (tonumber((b.text:GetStringWidth())) or 60) + 18)
+        b:SetWidth(w)
+        b:SetPoint("LEFT", nx, 0)
+        nx = nx + w
+        b:SetScript("OnClick", function()
+            if ns.Shop then ns.Shop.SetCategory(cat) end
+            UI.Show("shop")
+        end)
+        UI.nav[cat] = b
+    end
+    win.status = T.Text(nav, "", 11, { 0.75, 0.78, 0.84 })
+    win.status:SetPoint("RIGHT", -10, 0)
+    win.status:SetJustifyH("RIGHT")
+
     for _, id in ipairs(UI.order) do
-        local p = UI.pages[id]
-        local b = T.FlatButton(win, "", 130, 22)
-        b:SetPoint("TOPLEFT", x, -36)
-        b:SetScript("OnClick", function() UI.Show(id) end)
-        tabs[id] = b
-        x = x + 134
         local page = CreateFrame("Frame", nil, win)
-        page:SetPoint("TOPLEFT", 0, -62)
+        page:SetPoint("TOPLEFT", 0, -UI.TOP)
         page:SetPoint("BOTTOMRIGHT", 0, 0)
-        p.build(page)
+        UI.pages[id].build(page)
         page:Hide()
         pages[id] = page
     end
-    win.status = T.Text(win, "", 11, T.C.muted)
-    win.status:SetPoint("TOPRIGHT", -40, -41)
-    win.status:SetJustifyH("RIGHT")
 end
 
 local function statusLine()
@@ -267,15 +482,34 @@ local function statusLine()
     return table.concat(parts, "  ·  ")
 end
 
+local function renderBar()
+    local L = ns.L
+    local me = ns.Bare((ns.Me()))
+    local open = 0
+    for _, o in ipairs(ns.Orders.ForBuyer()) do if ns.Orders.IsOpen(o) then open = open + 1 end end
+    UI.links.orders:Set(string.format(L.HELLO, me), L.TAB_ORDERS .. (open > 0 and (" (" .. open .. ")") or ""), UI.tab == "orders")
+    local waiting = ns.Orders.Waiting()
+    UI.links.sales:Set(L.FOR_CRAFTERS, L.TAB_SALES .. (waiting > 0 and (" (" .. waiting .. ")") or ""), UI.tab == "sales")
+    UI.links.crafters:Set(L.WHO_CAN, L.TAB_CRAFTERS, UI.tab == "crafters")
+    local n = ns.Cart and ns.Cart.Count() or 0
+    UI.links.cart:Set("", L.TAB_CART, UI.tab == "cart")
+    UI.links.cart.count:SetText(tostring(n))
+    local cat = ns.Shop and ns.Shop.filter.category
+    for c, b in pairs(UI.nav) do
+        local on = UI.tab == "shop" and c == cat
+        local col = on and UI.S.gold or { 1, 1, 1 }
+        b.text:SetTextColor(col[1], col[2], col[3])
+    end
+end
+
 function UI.Render()
     if not (win and win:IsShown()) then return end
     for _, id in ipairs(UI.order) do
         local on = id == UI.tab
         pages[id]:SetShown(on)
-        tabs[id]:SetText(tabLabel(id))
-        tabs[id]:SetPrimary(on)
         if on then UI.pages[id].render(pages[id]) end
     end
+    renderBar()
     win.status:SetText(statusLine())
 end
 

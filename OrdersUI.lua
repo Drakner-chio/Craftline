@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Pages "My orders" (buyer), "Sales" (crafter) and "Crafters" (who has what).
+-- Pages "Cart", "My orders" (buyer), "Sales" (crafter) and "Crafters" (who has what).
 local UI = ns.UI
 
 local function statusText(o)
@@ -60,8 +60,155 @@ local function bottomButton(page, label, x, width)
 end
 
 ---------------------------------------------------------------------------
+-- Cart
+---------------------------------------------------------------------------
+local CART_COLS = { { 30, 250, "LEFT" }, { 284, 150, "LEFT" }, { 438, 110, "LEFT" }, { 552, 90, "RIGHT" } }
+
+local function buildCart(page)
+    local T, C, L = ns.Theme, ns.Theme.C, ns.L
+    page.title = T.Text(page, L.CART_TITLE, 18)
+    page.title:SetPoint("TOPLEFT", 14, -12)
+    local head = UI.Header(page, CART_COLS, { L.COL_ITEM, L.CRAFTER, L.COL_MATS, L.COL_PRICE })
+    head:SetPoint("TOPLEFT", 12, -44)
+    head:SetWidth(646)
+    page.list = UI.List(page, CART_COLS, 16, true)
+    page.list:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
+    page.list:SetWidth(646)
+    page.list:SetHeight(16 * UI.ROW_H)
+    page.empty = T.Text(page, L.CART_EMPTY, 13, C.muted)
+    page.empty:SetPoint("TOPLEFT", 16, -70)
+
+    page.minus = bottomButton(page, "−", 12, 30)
+    page.minus:SetScript("OnClick", function()
+        local it = page.selected and ns.Cart.Items()[page.selected]
+        if it then ns.Cart.SetQty(page.selected, it.qty - 1) end
+        UI.Render()
+    end)
+    page.plus = bottomButton(page, "+", 46, 30)
+    page.plus:SetScript("OnClick", function()
+        local it = page.selected and ns.Cart.Items()[page.selected]
+        if it then ns.Cart.SetQty(page.selected, it.qty + 1) end
+        UI.Render()
+    end)
+    page.remove = bottomButton(page, L.REMOVE, 82, 110)
+    page.remove:SetScript("OnClick", function()
+        if page.selected then ns.Cart.Remove(page.selected); page.selected = nil end
+        UI.Render()
+    end)
+
+    -- checkout box
+    local box = CreateFrame("Frame", nil, page)
+    box:SetPoint("TOPRIGHT", -12, -44)
+    box:SetSize(216, 170)
+    T.Fill(box, "card")
+    T.Border(box, "line")
+    page.sub = T.Text(box, "", 12)
+    page.sub:SetPoint("TOPLEFT", 12, -12)
+    page.sub:SetWidth(192)
+    page.total = T.Text(box, "", 20, UI.S.gold)
+    page.total:SetPoint("TOPLEFT", 12, -32)
+    page.totalNote = T.Text(box, "", 10, C.muted)
+    page.totalNote:SetPoint("TOPLEFT", 12, -58)
+    page.totalNote:SetWidth(192)
+    page.totalNote:SetWordWrap(true)
+    page.checkout = UI.ShopButton(box, L.CHECKOUT, 192, 30, UI.S.gold, UI.S.goldHi)
+    page.checkout:SetPoint("TOPLEFT", 12, -92)
+    page.checkout:SetScript("OnClick", function()
+        local orders = ns.Cart.Checkout()
+        if #orders > 0 then ns.Print(string.format(L.CHECKED_OUT, #orders)) end
+        page.selected = nil
+        UI.Show("orders")
+    end)
+    page.pay = T.Text(box, L.PAY_NOTE, 10, C.muted)
+    page.pay:SetPoint("TOPLEFT", 12, -130)
+    page.pay:SetWidth(192)
+    page.pay:SetWordWrap(true)
+    page.more = T.FlatButton(page, L.CONTINUE_SHOPPING, 216, 24)
+    page.more:SetPoint("TOPRIGHT", -12, -222)
+    page.more:SetScript("OnClick", function() UI.Show("shop") end)
+end
+
+local function renderCart(page)
+    local L = ns.L
+    local items = {}
+    for i, it in ipairs(ns.Cart.Items()) do
+        local name, icon, quality = ns.Catalog.Info(it.key)
+        local price, complete = ns.Cart.Price(it)
+        items[#items + 1] = {
+            icon = icon,
+            cells = { it.qty .. "× |c" .. ns.Catalog.QualityHex(quality) .. name .. "|r",
+                it.seller == "" and L.ANYONE or UI.CrafterName(it.seller, it.crafter),
+                it.mode == "buy" and L.MATS_CRAFTER or L.MATS_MINE,
+                ns.FormatMoney(price) .. (complete and "" or "+") },
+            selected = page.selected == i,
+            onClick = function() page.selected = i; UI.Render() end,
+            onEnter = function(self) UI.RecipeTip(self, ns.Data.Def(it.key), it.note ~= "" and { "\"" .. it.note .. "\"" } or nil) end,
+        }
+    end
+    page.list:SetData(items, true)
+    page.empty:SetShown(#items == 0)
+    local n = ns.Cart.Count()
+    local total, complete = ns.Cart.Total()
+    page.sub:SetText(string.format(L.SUBTOTAL, n))
+    page.total:SetText(ns.FormatMoney(total) .. (complete and "" or "+"))
+    page.totalNote:SetText(L.SUBTOTAL_NOTE)
+    page.checkout:SetUsable(#items > 0)
+    local sel = page.selected and ns.Cart.Items()[page.selected]
+    page.minus:SetUsable(sel ~= nil and sel.qty > 1)
+    page.plus:SetUsable(sel ~= nil)
+    page.remove:SetUsable(sel ~= nil)
+end
+
+UI.pages.cart = { label = "TAB_CART", build = buildCart, render = renderCart }
+
+---------------------------------------------------------------------------
 -- My orders
 ---------------------------------------------------------------------------
+-- delivery progress: ordered → accepted → crafted → received
+local STEPS = { "open", "accepted", "crafted", "done" }
+
+local function progressBar(page)
+    local T, C, L = ns.Theme, ns.Theme.C, ns.L
+    local f = CreateFrame("Frame", nil, page)
+    f:SetPoint("BOTTOMLEFT", 12, 44)
+    f:SetPoint("BOTTOMRIGHT", -12, 44)
+    f:SetHeight(34)
+    f.track = f:CreateTexture(nil, "BACKGROUND")
+    f.track:SetPoint("TOPLEFT", 0, -6)
+    f.track:SetPoint("TOPRIGHT", 0, -6)
+    f.track:SetHeight(6)
+    f.track:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
+    f.fill = f:CreateTexture(nil, "ARTWORK")
+    f.fill:SetPoint("TOPLEFT", 0, -6)
+    f.fill:SetHeight(6)
+    f.labels = {}
+    for i, st in ipairs(STEPS) do
+        local fs = T.Text(f, L["STEP_" .. st], 11, C.muted)
+        fs:SetPoint("TOPLEFT", (i - 1) * 290, -16)
+        f.labels[i] = fs
+    end
+    function f:Set(o)
+        local w = self:GetWidth()
+        local total = (tonumber(w) or 0) > 0 and w or 876
+        local step = 0
+        for i, st in ipairs(STEPS) do if o and o.status == st then step = i end end
+        local broken = o and (o.status == "declined" or o.status == "cancelled")
+        local c = broken and C.bad or UI.S.green
+        self.fill:SetColorTexture(c[1], c[2], c[3], 1)
+        self.fill:SetWidth(math.max(1, total * (broken and 1 or math.max(step - 1, 0.04) / (#STEPS - 1))))
+        for i, fs in ipairs(self.labels) do
+            local on = not broken and i <= step
+            local col = on and UI.S.green or C.muted
+            fs:SetTextColor(col[1], col[2], col[3])
+            fs:ClearAllPoints()
+            local x = (total - 80) * (i - 1) / (#STEPS - 1)
+            fs:SetPoint("TOPLEFT", x, -16)
+        end
+        if broken then self.labels[1]:SetText(L["STATUS_" .. o.status]) else self.labels[1]:SetText(L.STEP_open) end
+        self:SetShown(o ~= nil)
+    end
+    return f
+end
 local BUY_COLS = { { 30, 250, "LEFT" }, { 284, 150, "LEFT" }, { 438, 150, "LEFT" }, { 592, 110, "RIGHT" }, { 706, 70, "RIGHT" } }
 
 local function buildOrders(page)
@@ -69,10 +216,11 @@ local function buildOrders(page)
     local head = UI.Header(page, BUY_COLS, { L.COL_ITEM, L.CRAFTER, L.COL_STATUS, L.COL_PRICE, L.COL_DATE })
     head:SetPoint("TOPLEFT", 12, -10)
     head:SetPoint("TOPRIGHT", -12, -10)
-    page.list = UI.List(page, BUY_COLS, 18, true)
+    page.list = UI.List(page, BUY_COLS, 16, true)
     page.list:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
     page.list:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT", 0, -2)
-    page.list:SetHeight(18 * UI.ROW_H)
+    page.list:SetHeight(16 * UI.ROW_H)
+    page.progress = progressBar(page)
     page.empty = ns.Theme.Text(page, L.ORDERS_EMPTY, 13, ns.Theme.C.muted)
     page.empty:SetPoint("TOPLEFT", 16, -40)
 
@@ -132,6 +280,7 @@ local function renderOrders(page)
         b:SetPrimary(o and (o.rating or 0) >= i or false)
     end
     page.whisper:SetUsable(o and o.seller ~= "" or false)
+    page.progress:Set(o)
 end
 
 UI.pages.orders = { label = "TAB_ORDERS", build = buildOrders, render = renderOrders }

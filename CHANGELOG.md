@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 – 2026-12-05
+
+Neuer Look im Stil eines Online-Shops (eigene Farben, keine fremden Marken).
+
+- **Kopfleiste** mit Logo, großem Suchfeld, „Hallo, <Name> – Meine Bestellungen“, Aufträge, Crafter und **Warenkorb** mit Anzahl
+- **Kategorieleiste** unter der Kopfleiste
+- **Produktkarten** mit hellem Bildfeld, Sternen, Preis, Lieferzeile und „Bestseller“-Band
+- **Filter** links: Berufe, Kundenbewertung (4 Sterne & mehr), Verfügbarkeit (Nur Express, Nur meine); Ergebniszeile „1–8 von N Ergebnissen für …“; Sortierung nach Bestseller, Bewertung, Mat-Kosten, Name
+- **Produktseite** mit großem Bild, Bewertung, Bestseller-Rang, Crafter-Auswahl, Mats und **Kaufbox** (Preis, Lieferung, Menge, Mats-Modus, Trinkgeld, Notiz, „In den Warenkorb“, „Jetzt bestellen“)
+- **„Kunden, die das bestellt haben, bestellten auch“**
+- **Warenkorb** mit Zwischensumme und „Zur Kasse gehen“ (macht aus jeder Zeile eine Bestellung)
+- **Lieferstatus-Leiste** bei Meine Bestellungen: Bestellt → Angenommen → Hergestellt → Erhalten
+- „Prime“ heißt jetzt **Express** (Crafter ist gerade in deiner Gruppe)
+
 ## 0.1.0-beta2 – 2026-12-05
 
 - **Fehler behoben:** `Attempt to register unknown event "TRADE_SKILL_UPDATE"`. WoW Forever nutzt das moderne Berufsfenster; der Fehler brach die Anmeldung der Ereignisse ab, dadurch liefen weder Scan noch Gruppen-Abgleich. Craftline meldet jetzt nur Ereignisse an, die der Client kennt.
@@ -15,7 +29,7 @@
 Erste Version.
 
 - **Shop** mit allen Rezepten, die die Gruppe zusammen herstellen kann: Icons, Kategorien, Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten
-- **Prime:** Crafter, die gerade in der Gruppe sind; Filter „Nur Prime“
+- **Express:** Crafter, die gerade in der Gruppe sind; Filter „Nur Express“
 - **Produktseite:** Crafter wählen (oder „irgendwer“ = Wunschliste), Mats mit Auctionator-Preisen und Taschen-Check, „Ich bringe die Mats“ oder „Crafter kauft die Mats“, Menge, Trinkgeld, Notiz
 - **Meine Bestellungen:** Status, stornieren, Erhalt bestätigen, Sterne und Rezension
 - **Aufträge (Verkäuferseite):** annehmen, ablehnen, Mats erhalten, hergestellt, übergeben; fehlende Mats und Einkaufsliste

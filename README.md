@@ -14,7 +14,7 @@ Benötigt: **Auctionator** (für die Preise).
 
 ## Was es kann
 
-**Shop** – Karten mit Icon, Name, Crafter und Mat-Kosten. Kategorien (Waffen, Rüstung, Verbrauchbares, Verzauberungen, Taschen, Handwerkswaren …), Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten. **Prime** = der Crafter ist gerade in der Gruppe.
+**Shop** – Karten mit Icon, Name, Crafter und Mat-Kosten. Kategorien (Waffen, Rüstung, Verbrauchbares, Verzauberungen, Taschen, Handwerkswaren …), Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten. **Express** = der Crafter ist gerade in der Gruppe.
 
 **Produktseite** – Crafter wählen (mit Sternen) oder „irgendwer, der es kann“ als Wunsch an alle. Mats mit Auctionator-Preis (oder Händlerpreis, wenn günstiger) und was du davon schon hast. Wähle **„Ich bringe die Mats“** oder **„Crafter kauft die Mats“**, Menge, Trinkgeld und eine Notiz.
 
