@@ -1,0 +1,143 @@
+local ADDON, ns = ...
+
+local L
+
+-- Chat lines about orders that concern the player.
+local function notify(o, old)
+    if not ns.Opt("notify") then return end
+    local me = ns.db.account
+    local name = ns.Catalog.Info(o.key)
+    local item = (o.qty or 1) .. "× " .. name
+    if o.buyer ~= me then
+        local forMe = o.seller == me or (o.seller == "" and ns.Data.CanCraft(me, o.key))
+        if forMe and old == nil and o.status == "open" then
+            ns.Print(string.format(o.seller == "" and L.NOTIFY_WISH or L.NOTIFY_NEW, ns.Bare(o.buyerChar), item))
+        elseif o.seller == me and old and old.status ~= o.status and o.status == "cancelled" then
+            ns.Print(string.format(L.NOTIFY_CANCELLED, ns.Bare(o.buyerChar), item))
+        end
+    elseif old and old.status ~= o.status then
+        local who = o.seller ~= "" and ns.Data.AccountName(o.seller) or L.ANYONE
+        ns.Print(string.format(L.NOTIFY_STATUS, item, who, L["STATUS_" .. o.status] or o.status))
+    elseif old and o.matsIn and not old.matsIn then
+        ns.Print(string.format(L.NOTIFY_MATS_IN, ns.Data.AccountName(o.seller), item))
+    end
+end
+
+local function onSync(what, data)
+    if what == "order" then notify(data.order, data.old) end
+    ns.UI.RenderSoon()
+    if ns.Shop.ProductShown() then ns.Shop.RenderProduct() end
+end
+
+-- Scans an open profession window a moment after it changes (the game sends
+-- many updates in a row) and tells the group if something new turned up.
+local scanPending = {}
+local function scanSoon(kind)
+    if scanPending[kind] then return end
+    scanPending[kind] = true
+    local function run()
+        scanPending[kind] = false
+        if ns.Scan.Run(kind) then
+            ns.Sync.SendChar((ns.Me()))
+            ns.UI.RenderSoon()
+        end
+    end
+    if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(0.5, run) else run() end
+end
+
+-- the message queue, a few times a second
+local pump = CreateFrame("Frame")
+local acc, cleanAcc = 0, 0
+pump:SetScript("OnUpdate", function(_, elapsed)
+    acc = acc + (elapsed or 0)
+    if acc < 0.2 then return end
+    cleanAcc = cleanAcc + acc
+    acc = 0
+    ns.Comm.Pump()
+    if cleanAcc > 30 then cleanAcc = 0; ns.Comm.Clean() end
+end)
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
+    if event == "ADDON_LOADED" then
+        if arg1 ~= ADDON then return end
+        self:UnregisterEvent("ADDON_LOADED")
+        ns.InitDB()
+        L = ns.L
+        ns.Orders.Prune()
+        ns.Comm.Init()
+        ns.Sync.Init()
+        ns.Sync.OnChange(onSync)
+        ns.UpdateMinimapButton()
+        ns.Options.Register()
+        for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "CRAFT_SHOW",
+            "CRAFT_UPDATE", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED" }) do
+            self:RegisterEvent(e)
+        end
+        return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+        ns.Data.SeeAccount(ns.db.account, (ns.Me()))
+        local me = ns.Me()
+        local c = ns.db.chars[me]
+        if c then c.class = select(2, ns.Call(_G.UnitClass, "player")) or c.class end
+        ns.UI.Restyle()
+        -- the first roster check after a login or /reload says hello to the group
+        ns.Sync.Roster()
+    elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
+        scanSoon("trade")
+    elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
+        scanSoon("craft")
+    elseif event == "CHAT_MSG_ADDON" then
+        ns.Comm.Receive(arg1, arg2, arg3, arg4)
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        ns.Sync.Roster()
+        ns.UI.RenderSoon()
+    elseif event == "GET_ITEM_INFO_RECEIVED" or event == "BAG_UPDATE_DELAYED" then
+        ns.UI.RenderSoon()
+        if ns.Shop.ProductShown() then ns.Shop.RenderProduct(true) end
+    end
+end)
+
+-- for bug reports
+function ns.PrintVersion()
+    local parts = { "Craftline " .. ns.version }
+    parts[#parts + 1] = "Auctionator " .. (ns.AddonVersion("Auctionator") or ("|cff9aa0aa" .. L.NOT_LOADED .. "|r"))
+    ns.Print(table.concat(parts, " · "))
+end
+
+SLASH_CRAFTLINE1 = "/craftline"
+SLASH_CRAFTLINE2 = "/crl"
+SlashCmdList["CRAFTLINE"] = function(msg)
+    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if not ns.db then return end
+    local cmd = msg:match("^(%S+)")
+    cmd = cmd and cmd:lower()
+    if not cmd then
+        ns.UI.Toggle()
+    elseif cmd == "orders" or cmd == "bestellungen" then
+        ns.UI.Show("orders")
+    elseif cmd == "sales" or cmd == "auftraege" or cmd == "aufträge" then
+        ns.UI.Show("sales")
+    elseif cmd == "crafter" or cmd == "crafters" then
+        ns.UI.Show("crafters")
+    elseif cmd == "sync" then
+        ns.Sync.Hello(true)
+    elseif cmd == "minimap" then
+        ns.db.minimapButton = not ns.db.minimapButton
+        ns.UpdateMinimapButton()
+    elseif cmd == "options" or cmd == "optionen" or cmd == "settings" or cmd == "einstellungen" then
+        ns.Options.Open()
+    elseif cmd == "look" then
+        ns.db.look = ns.db.look == "own" and "auto" or "own"
+        ns.db.ownLook = ns.db.look == "own"
+        ns.UI.Restyle()
+    elseif cmd == "version" or cmd == "ver" or cmd == "v" then
+        ns.PrintVersion()
+    else
+        -- anything else: search the shop
+        ns.UI.Show("shop")
+        if ns.Shop.page then ns.Shop.page.search:SetText(msg) end
+    end
+end

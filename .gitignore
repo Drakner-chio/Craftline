@@ -1,0 +1,5 @@
+dist/
+__pycache__/
+docs/banner-source/fonts/
+docs/images/*.png
+docs/logo-source/preview-128.png

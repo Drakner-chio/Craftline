@@ -1,0 +1,400 @@
+local failures, passed = 0, 0
+
+local function test(name, fn)
+    local ok, err = pcall(fn)
+    if ok then
+        passed = passed + 1
+    else
+        failures = failures + 1
+        print("FAIL " .. name .. ": " .. tostring(err))
+    end
+end
+
+local function eq(a, b, msg)
+    if a ~= b then error((msg or "") .. " expected " .. tostring(b) .. ", got " .. tostring(a), 2) end
+end
+
+local function reset()
+    STUB.frames, STUB.sent, STUB.items, STUB.bags, STUB.prices, STUB.vendor = {}, {}, {}, {}, {}, {}
+    STUB.name, STUB.realm, STUB.class, STUB.group, STUB.party = "Drakner", "Forever", "WARRIOR", nil, {}
+    STUB.now, STUB.clock, STUB.trade = 1000, 1700000000, nil
+end
+
+-- A client: its own addon instance and SavedVariables, playing one character.
+local function client(name, db, class)
+    local c = { name = name, class = class or "WARRIOR" }
+    local env, writes, store = MakeEnv()
+    if db then rawset(env, "CraftlineDB", db) end
+    local ns = {}
+    STUB.name, STUB.class = name, c.class
+    LoadAddon(ReadToc(), env, ns)
+    local frames = STUB.frames
+    -- the event frame is the last one Main.lua made
+    local eventFrame
+    for i = #frames, 1, -1 do
+        if frames[i].scripts.OnEvent then eventFrame = frames[i]; break end
+    end
+    c.ns, c.env, c.writes, c.store, c.events = ns, env, writes, store, eventFrame
+    eventFrame.scripts.OnEvent(eventFrame, "ADDON_LOADED", "Craftline")
+    c.db = ns.db
+    return c
+end
+
+-- runs fn as that client's character
+local function as(c, fn, ...)
+    STUB.name, STUB.class = c.name, c.class
+    return fn(...)
+end
+
+local function fire(c, event, ...)
+    local args = { ... }
+    as(c, function() c.events.scripts.OnEvent(c.events, event, unpack(args)) end)
+end
+
+-- sends everything queued by `from` and hands it to the others, until quiet
+local function deliver(clients)
+    for _ = 1, 50 do
+        local any = false
+        for _, from in ipairs(clients) do
+            STUB.sent = {}
+            as(from, function()
+                for _ = 1, 200 do
+                    STUB.now = STUB.now + 2
+                    from.ns.Comm.Pump(STUB.now)
+                    if from.ns.Comm.Pending() == 0 then break end
+                end
+            end)
+            local sent = STUB.sent
+            STUB.sent = {}
+            for _, m in ipairs(sent) do
+                any = true
+                for _, to in ipairs(clients) do
+                    if to ~= from then
+                        as(to, function() to.ns.Comm.Receive(m.prefix, m.text, m.channel, from.name .. "-Forever") end)
+                    end
+                end
+            end
+        end
+        if not any then return end
+    end
+end
+
+local TAILOR = {
+    name = "Schneiderei", rank = 150, max = 225,
+    recipes = {
+        { name = "Stoffe", header = true },
+        { name = "Bolzen aus Wollstoff", item = 2997, reagents = { { 2592, 3 } } },
+        { name = "Kleiner Seidenbeutel", item = 4245, reagents = { { 4306, 4 }, { 2321, 1 } } },
+        { name = "Blaues Leinenhemd", item = 2394, reagents = { { 2996, 2 }, { 2320, 1 }, { 2604, 1 } } },
+    },
+}
+
+local function scanTailoring(c)
+    STUB.trade = TAILOR
+    fire(c, "TRADE_SKILL_SHOW")
+    STUB.trade = nil
+end
+
+-- ---------------------------------------------------------------------------
+test("only own globals are written (taint)", function()
+    reset()
+    local c = client("Drakner")
+    local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
+        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+    for _, name in ipairs(c.writes) do
+        if not allowed[name] then error("wrote global " .. name) end
+    end
+end)
+
+test("money: format and read", function()
+    reset()
+    local ns = client("Drakner").ns
+    eq(ns.FormatMoney(123456, true), "12g 34s 56c")
+    eq(ns.FormatMoney(5000, true), "50s")
+    eq(ns.FormatMoney(10005, true), "1g 0s 5c")
+    eq(ns.FormatMoney(0, true), "0c")
+    eq(ns.ParseMoney("1g 50s"), 15000)
+    eq(ns.ParseMoney("75s"), 7500)
+    eq(ns.ParseMoney("2"), 20000)
+    eq(ns.ParseMoney("1,5"), 15000)
+    eq(ns.ParseMoney(""), 0)
+    eq(ns.ParseMoney("viel"), nil)
+end)
+
+test("escaping keeps separators out of messages", function()
+    reset()
+    local ns = client("Drakner").ns
+    local s = "a^b~c;d,e:f|g.h*i%j\nk"
+    local e = ns.Esc(s)
+    assert(not e:find("[%^~;,:|%.%*\n]"), "separator left: " .. e)
+    eq(ns.Unesc(e), s)
+end)
+
+test("profession names in both languages", function()
+    reset()
+    local ns = client("Drakner").ns
+    eq(ns.Data.ProfKey("Schneiderei"), "tailoring")
+    eq(ns.Data.ProfKey("Tailoring"), "tailoring")
+    eq(ns.Data.ProfKey("Verzauberkunst"), "enchanting")
+    eq(ns.Data.ProfKey("Beast Training"), nil)
+end)
+
+test("scanning a profession window", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    local ch = c.db.chars["Drakner-Forever"]
+    assert(ch, "no char")
+    eq(ch.account, c.db.account)
+    eq(ch.profs.tailoring.rank, 150)
+    eq(c.ns.Data.RecipeCount("Drakner-Forever"), 3)
+    local d = c.db.recipes.i4245
+    eq(#d.reagents, 2); eq(d.reagents[1][1], 4306); eq(d.reagents[1][2], 4); eq(d.prof, "tailoring")
+    -- unchanged window: nothing new
+    STUB.trade = TAILOR
+    eq(as(c, c.ns.Scan.Run, "trade"), false)
+    -- a header collapsed: nothing is lost
+    STUB.trade = { name = "Schneiderei", rank = 150, max = 225, recipes = { TAILOR.recipes[2] } }
+    eq(as(c, c.ns.Scan.Run, "trade"), false)
+    eq(c.ns.Data.RecipeCount("Drakner-Forever"), 3)
+    STUB.trade = nil
+end)
+
+test("long messages are split and put back together", function()
+    reset()
+    local ns = client("Drakner").ns
+    local got
+    ns.Comm.OnMessage(function(sender, msg) got = msg end)
+    local long = string.rep("abcdefghij", 80)
+    local pieces = ns.Comm.Split(long)
+    assert(#pieces > 1, "not split")
+    for _, p in ipairs(pieces) do assert(#p <= 255, "piece too long") end
+    -- out of order
+    for i = #pieces, 1, -1 do ns.Comm.Receive("Craftline", pieces[i], "PARTY", "Elara-Forever") end
+    eq(got, long)
+    got = nil
+    ns.Comm.Receive("Craftline", "!kurz", "PARTY", "Elara-Forever")
+    eq(got, "kurz")
+    got = nil
+    ns.Comm.Receive("Craftline", "!eigenes", "PARTY", "Drakner-Forever")
+    eq(got, nil, "own message")
+    ns.Comm.Receive("Craftline", "!whisper", "WHISPER", "Elara-Forever")
+    eq(got, nil, "only the group")
+end)
+
+test("the queue stays under the message limit", function()
+    reset()
+    STUB.group = "PARTY"
+    local ns = client("Drakner").ns
+    for i = 1, 20 do ns.Comm.Send("m" .. i) end
+    STUB.sent = {}
+    ns.Comm.Pump(STUB.now)
+    eq(#STUB.sent, 8, "burst")
+    ns.Comm.Pump(STUB.now + 0.5)
+    eq(#STUB.sent, 8)
+    ns.Comm.Pump(STUB.now + 3)
+    eq(#STUB.sent, 11)
+end)
+
+test("prices: vendor or auction, missing prices", function()
+    reset()
+    local ns = client("Drakner").ns
+    STUB.prices[2996], STUB.prices[2320], STUB.vendor[2320] = 500, 80, 10
+    local def = { reagents = { { 2996, 2 }, { 2320, 1 }, { 2604, 1 } } }
+    local cost, complete, rows = ns.Price.Mats(def, 2)
+    eq(cost, 2 * (2 * 500 + 10))
+    eq(complete, false)
+    eq(rows[2].each, 10)
+    STUB.prices[2604] = 30
+    cost, complete = ns.Price.Mats(def, 1)
+    eq(cost, 1040); eq(complete, true)
+end)
+
+test("orders: who may do what", function()
+    reset()
+    local buyer = client("Elara")
+    local O = buyer.ns.Orders
+    buyer.db.recipes.i2997 = { item = 2997, made = 1, prof = "tailoring", reagents = { { 2592, 3 } } }
+    STUB.prices[2592] = 100
+    local o = as(buyer, O.New, { key = "i2997", qty = 2, seller = "acc-x", crafter = "Drakner-Forever", mode = "buy", tip = 5000, note = "danke!" })
+    eq(o.mats, 600); eq(O.Total(o), 5600); eq(o.status, "open")
+    eq(O.Can(o, "accept"), false, "buyer accepts own")
+    eq(O.Can(o, "cancel"), true)
+    eq(O.Can(o, "accept", "acc-x"), true)
+    eq(O.Can(o, "crafted", "acc-x"), false, "crafted before accepted")
+    o.status = "accepted"
+    eq(O.Can(o, "matsIn", "acc-x"), false, "crafter buys the mats")
+    eq(O.Can(o, "crafted", "acc-x"), true)
+    o.status = "crafted"
+    eq(O.Can(o, "done"), true); eq(O.Can(o, "rate"), false)
+    as(buyer, O.Do, o.id, "done")
+    eq(o.status, "done")
+    as(buyer, O.Do, o.id, "rate", 4)
+    eq(o.rating, 4)
+    local avg, n = O.Rating("acc-x")
+    eq(avg, 4); eq(n, 1)
+end)
+
+test("orders: newest version wins, text form round trip", function()
+    reset()
+    local c = client("Elara")
+    local O = c.ns.Orders
+    c.db.recipes.i2997 = { item = 2997, made = 1, prof = "tailoring", reagents = { { 2592, 3 } } }
+    local o = as(c, O.New, { key = "i2997", qty = 1, seller = "", mode = "own", tip = 100, note = "Bitte ^ bis 20:00; danke|x" })
+    local copy = O.Decode(O.Encode(o))
+    for _, f in ipairs({ "id", "buyer", "key", "qty", "mode", "tip", "note", "status", "updated", "matsIn" }) do
+        eq(copy[f], o[f], f)
+    end
+    local older = O.Decode(O.Encode(o)); older.updated = o.updated - 5; older.status = "cancelled"
+    eq(O.Merge(older), nil, "older taken")
+    local newer = O.Decode(O.Encode(o)); newer.updated = o.updated + 5; newer.status = "accepted"; newer.seller = "acc-y"
+    local old = O.Merge(newer)
+    eq(old.status, "open")
+    eq(c.db.orders[o.id].status, "accepted")
+    eq(O.Merge({ id = "bad", status = "nope", key = "i1", buyer = "a" }), nil)
+end)
+
+test("catalog: categories, search and Prime", function()
+    reset()
+    local c = client("Drakner")
+    STUB.items[2997] = { name = "Bolzen aus Wollstoff", classID = 7 }
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1, quality = 2 }
+    STUB.items[2394] = { name = "Blaues Leinenhemd", classID = 4 }
+    scanTailoring(c)
+    local Cat = c.ns.Catalog
+    eq(Cat.Category("i4245"), "container")
+    eq(#Cat.List({}), 3)
+    eq(#Cat.List({ category = "armor" }), 1)
+    local found = Cat.List({ search = "beutel" })
+    eq(#found, 1); eq(found[1].name, "Kleiner Seidenbeutel"); eq(found[1].quality, 2)
+    -- the player is always "online" for himself
+    eq(#Cat.List({ prime = true }), 3)
+    local cats, profs = Cat.Counts()
+    eq(cats.all, 3); eq(profs.tailoring, 3)
+end)
+
+test("group sync: recipes, twinks and an order", function()
+    reset()
+    STUB.group = "PARTY"
+    -- Drakner's account: main and a twink with tailoring
+    local a = client("Drakbank")
+    scanTailoring(a)
+    a.name = "Drakner"
+    local b = client("Elara", nil, "MAGE")
+    STUB.party = { "Elara" }
+    fire(b, "PLAYER_ENTERING_WORLD")
+    STUB.party = { "Drakner" }
+    fire(a, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+
+    -- Elara knows the twink's recipes, as Drakner's
+    local twink = b.db.chars["Drakbank-Forever"]
+    assert(twink, "twink not synced")
+    eq(twink.account, a.db.account)
+    eq(b.ns.Data.RecipeCount("Drakbank-Forever"), 3)
+    assert(b.db.recipes.i4245, "definition missing")
+    eq(b.db.recipes.i4245.reagents[2][1], 2321)
+    eq(b.ns.Data.AccountName(a.db.account), "Drakner")
+    assert(b.ns.Sync.IsOnline(a.db.account), "Drakner not online")
+    local list = as(b, b.ns.Catalog.List, { prime = true })
+    eq(#list, 3)
+
+    -- Elara orders a bag from Drakner (crafted by the twink)
+    local o = as(b, b.ns.Orders.New, { key = "i4245", qty = 1, seller = a.db.account, crafter = "Drakbank-Forever", mode = "own", tip = 2000 })
+    as(b, b.ns.Sync.SendOrder, o)
+    deliver({ a, b })
+    local theirs = a.db.orders[o.id]
+    assert(theirs, "order not received")
+    assert(STUB.lastPrint and STUB.lastPrint:find("Elara"), "no message for the crafter: " .. tostring(STUB.lastPrint))
+    eq(as(a, a.ns.Orders.Waiting), 1)
+
+    -- Drakner accepts on his main; Elara sees it
+    local acc = as(a, a.ns.Orders.Do, o.id, "accept")
+    eq(acc.crafter, "Drakbank-Forever")
+    as(a, a.ns.Sync.SendOrder, acc)
+    deliver({ a, b })
+    eq(b.db.orders[o.id].status, "accepted")
+    assert(STUB.lastPrint:find("Angenommen"), "no status message: " .. tostring(STUB.lastPrint))
+end)
+
+test("orders sync for someone who joins later", function()
+    reset()
+    STUB.group = "PARTY"
+    local a = client("Drakner")
+    scanTailoring(a)
+    local b = client("Elara")
+    local c = client("Thorgar")
+    STUB.party = { "Elara" }
+    fire(a, "PLAYER_ENTERING_WORLD"); fire(b, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+    -- a wish to anyone while Thorgar is away
+    local o = as(b, b.ns.Orders.New, { key = "i2997", qty = 5, seller = "", mode = "buy", tip = 0 })
+    as(b, b.ns.Sync.SendOrder, o)
+    deliver({ a, b })
+    assert(a.db.orders[o.id], "a lacks the wish")
+    eq(as(a, a.ns.Orders.Can, a.db.orders[o.id], "accept"), true)
+    -- Thorgar joins: gets recipes and the order
+    STUB.party = { "Elara", "Thorgar" }
+    fire(c, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b, c })
+    assert(c.db.orders[o.id], "late joiner lacks the order")
+    eq(c.ns.Data.RecipeCount("Drakner-Forever"), 3)
+end)
+
+test("someone leaving the group is no longer Prime", function()
+    reset()
+    STUB.group = "PARTY"
+    local a = client("Drakner")
+    local b = client("Elara")
+    STUB.party = { "Elara" }
+    fire(a, "PLAYER_ENTERING_WORLD"); fire(b, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+    assert(a.ns.Sync.IsOnline(b.db.account), "not online")
+    STUB.party = {}
+    fire(a, "GROUP_ROSTER_UPDATE")
+    eq(a.ns.Sync.IsOnline(b.db.account), false)
+    STUB.group = nil
+    fire(a, "GROUP_ROSTER_UPDATE")
+    eq(next(a.ns.Sync.Peers()), nil)
+end)
+
+test("the window: every tab, the product window and an order", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1 }
+    STUB.prices[4306], STUB.prices[2321] = 120, 10
+    -- an order for Drakner from someone else and one of his own
+    c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1, profs = { alchemy = { rank = 1, max = 75, recipes = { i118 = true } } } }
+    c.db.recipes.i118 = { item = 118, made = 1, prof = "alchemy", reagents = { { 2447, 1 }, { 765, 1 } } }
+    c.db.orders["acc-e-1"] = { id = "acc-e-1", buyer = "acc-e", buyerChar = "Elara-Forever", seller = c.db.account, crafter = "Drakner-Forever",
+        key = "i4245", qty = 1, mode = "buy", mats = 500, tip = 100, note = "", status = "open", matsIn = false,
+        created = 1, updated = 1, by = "acc-e", rating = 0, review = "" }
+    as(c, function()
+        local ns = c.ns
+        for _, tab in ipairs({ "shop", "orders", "sales", "crafters" }) do ns.UI.Show(tab) end
+        ns.UI.Show("shop")
+        ns.Shop.filter.sort = "popular"; ns.Shop.Render()
+        ns.Shop.filter.sort = "price"; ns.Shop.Render()
+        ns.Shop.page.search:SetText("beutel")
+        ns.Shop.Open("i118")
+        ns.Shop.RenderProduct()
+        ns.Shop.PlaceOrder()
+        local mine = ns.Orders.ForBuyer()
+        eq(#mine, 1)
+        eq(mine[1].key, "i118"); eq(mine[1].seller, "")
+        ns.UI.Show("sales")
+        eq(ns.Orders.Waiting(), 1)
+        c.env.SlashCmdList.CRAFTLINE("seide")
+        c.env.SlashCmdList.CRAFTLINE("version")
+    end)
+    -- nothing leaked into globals while using the window either
+    local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
+        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+    for _, name in ipairs(c.writes) do
+        if not allowed[name] then error("wrote global " .. name) end
+    end
+end)
+
+print(string.format("%d passed, %d failed", passed, failures))
+return failures > 0

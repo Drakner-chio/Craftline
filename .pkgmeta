@@ -1,0 +1,18 @@
+package-as: Craftline
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# CurseForge relations (project slugs). No comments behind the slugs.
+required-dependencies:
+  - auctionator
+
+ignore:
+  - README.md
+  - tests
+  - tools
+  - docs
+  - .gitignore
+  - .github
+  - media/icon-400.png

@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: |cff4fc3f7Craftline|r
+## Notes: A shop for your group's professions: every recipe your group can craft, with icons, categories, Auctionator prices, orders and a seller page. Remembers your alts' recipes too.
+## Notes-deDE: Ein Shop für die Berufe eurer Gruppe: alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien, Auctionator-Preisen, Bestellungen und Verkäuferseite. Merkt sich auch die Rezepte eurer Twinks.
+## Author: Drakner-chio
+## Version: @project-version@
+## Dependencies: Auctionator
+## IconTexture: Interface\AddOns\Craftline\media\Logo
+## SavedVariables: CraftlineDB
+## AddonCompartmentFunc: Craftline_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: Craftline_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: Craftline_OnCompartmentLeave
+## X-License: MIT
+## X-Website: https://github.com/Drakner-chio/Craftline
+## X-Category: Professions
+
+Locales.lua
+Core.lua
+Theme.lua
+Data.lua
+Scan.lua
+Price.lua
+Catalog.lua
+Orders.lua
+Comm.lua
+Sync.lua
+UI.lua
+Shop.lua
+OrdersUI.lua
+Options.lua
+Main.lua

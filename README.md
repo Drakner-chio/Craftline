@@ -1,0 +1,39 @@
+# Craftline
+
+WoW-Forever-Addon: ein **Shop für die Berufe eurer Gruppe**. Alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien und Suche, dazu Bestellungen, Mat-Preise aus **Auctionator** und eine Seite für Crafter. Craftline merkt sich die Rezepte jedes Charakters, auch der **Twinks**, und gleicht alles mit den Spielern ab, die gerade mit dir in der Gruppe sind.
+
+Sieht aus wie Syncline, Sideline und Paceline und übernimmt den Look von **EllesmereUI**, **ElvUI** oder dem **RestedXP-Theme**. Minimap-Button, Eintrag im Addon-Menü der Minimap und eine Einstellungsseite (*Optionen → AddOns → Craftline*).
+
+Benötigt: **Auctionator** (für die Preise).
+
+## So geht's
+
+1. Jeder öffnet einmal pro Charakter seine Berufsfenster (und nach neuen Rezepten wieder). Craftline liest die Rezepte und merkt sie sich.
+2. In der Gruppe tauschen alle mit Craftline ihre Rezepte und Bestellungen aus. Wer später dazukommt, bekommt den Stand beim Beitreten.
+3. Im **Shop** etwas aussuchen, Crafter wählen, bestellen. Übergabe und Bezahlen laufen wie immer über das Handelsfenster.
+
+## Was es kann
+
+**Shop** – Karten mit Icon, Name, Crafter und Mat-Kosten. Kategorien (Waffen, Rüstung, Verbrauchbares, Verzauberungen, Taschen, Handwerkswaren …), Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten. **Prime** = der Crafter ist gerade in der Gruppe.
+
+**Produktseite** – Crafter wählen (mit Sternen) oder „irgendwer, der es kann“ als Wunsch an alle. Mats mit Auctionator-Preis (oder Händlerpreis, wenn günstiger) und was du davon schon hast. Wähle **„Ich bringe die Mats“** oder **„Crafter kauft die Mats“**, Menge, Trinkgeld und eine Notiz.
+
+**Meine Bestellungen** – Status jeder Bestellung (bestellt → angenommen → hergestellt → erhalten), stornieren, Erhalt bestätigen, 1–5 Sterne und eine kurze Rezension.
+
+**Aufträge** – Bestellungen an dich und Wünsche an alle, die du herstellen kannst. Annehmen, ablehnen, Mats erhalten, hergestellt, übergeben. Craftline zeigt, welche Mats dir fehlen, und führt eine Einkaufsliste.
+
+**Crafter** – alle Spieler mit ihren Charakteren, Berufen und Rezepten. Twinks stehen beim Spieler; ihre Rezepte bleiben im Shop, auch wenn er gerade seinen Main spielt.
+
+## Befehle
+- `/craftline` oder `/crl` – Shop öffnen/schließen
+- `/crl <Suchtext>` – im Shop suchen
+- `/crl bestellungen` · `/crl auftraege` · `/crl crafter`
+- `/crl sync` – Gruppe nach Neuem fragen
+- `/crl minimap` · `/crl look` · `/crl optionen` · `/crl version`
+
+## Entwicklung
+- Tests: `pip install lupa` und `python3 tests/run_tests.py` (laufen auch per GitHub Action)
+- Paket bauen: `python3 tools/package.py`
+- Release: Actions → Release → Version eingeben (beta/alpha = Testversion)
+
+MIT-Lizenz.
