@@ -27,6 +27,7 @@ Benötigt: **Auctionator** (für die Preise).
 ## Befehle
 - `/craftline` oder `/crl` – Shop öffnen/schließen
 - `/crl <Suchtext>` – im Shop suchen
+- Bei offenem Shop: **Shift + Linksklick** auf einen Gegenstand oder ein Rezept (z. B. im Berufsfenster) sucht ihn im Shop
 - `/crl bestellungen` · `/crl auftraege` · `/crl crafter`
 - `/crl sync` – Gruppe nach Neuem fragen
 - `/crl minimap` · `/crl look` · `/crl optionen` · `/crl version`

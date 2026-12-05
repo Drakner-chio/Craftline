@@ -647,6 +647,23 @@ function Shop.PlaceOrder()
     UI.Show("orders")
 end
 
+-- Shift-click on an item or recipe anywhere (professions window, bags …)
+-- while the shop is open: its name goes into the shop search.
+-- Called after the game's ChatEdit_InsertLink (a hook, nothing is changed there).
+function Shop.SearchLink(link)
+    if type(link) ~= "string" or not UI.IsShown() or not UI.search then return false end
+    local name = link:match("|h%[(.-)%]|h")
+    if not name or name == "" then return false end
+    -- recipe links read "Schmiedekunst: Amboss"
+    local prefix, rest = name:match("^(.-):%s*(.+)$")
+    if prefix and rest and ns.Data.ProfKey(prefix) then name = rest end
+    if prod and prod:IsShown() then prod:Hide() end
+    filter.category, filter.prof = "all", nil
+    UI.search:SetText(name)
+    UI.Show("shop")
+    return true
+end
+
 function Shop.Render()
     if UI.IsShown() then UI.Render() end
     Shop.RenderProduct()

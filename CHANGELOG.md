@@ -5,6 +5,7 @@
 - Größere Bilder: Karten 84 statt 56 Pixel, Produktfenster 168 statt 110
 - Kopfleiste: Untertitel unter dem Logo überschneidet das Suchfeld nicht mehr
 - **ESC:** schließt zuerst die Produktseite, beim nächsten Mal den Shop
+- **Shift + Linksklick** auf einen Gegenstand oder ein Rezept (Berufsfenster, Taschen …) setzt bei offenem Shop den Namen in die Shop-Suche
 - Mats im Produktfenster: eigene Anzahl direkt hinter dem Namen, Preis in eigener Spalte (überlappte vorher)
 
 ## 0.2.0-beta2 – 2026-12-05

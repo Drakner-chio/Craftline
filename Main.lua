@@ -71,6 +71,10 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Sync.OnChange(onSync)
         ns.UpdateMinimapButton()
         ns.Options.Register()
+        -- shift-click on items while the shop is open fills its search
+        if _G.hooksecurefunc and type(_G.ChatEdit_InsertLink) == "function" then
+            _G.hooksecurefunc("ChatEdit_InsertLink", function(link) ns.Shop.SearchLink(link) end)
+        end
         -- the modern client has TRADE_SKILL_LIST_UPDATE, the classic one
         -- TRADE_SKILL_UPDATE and CRAFT_*; only known events get registered
         ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",

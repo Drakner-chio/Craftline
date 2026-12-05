@@ -489,6 +489,29 @@ test("ESC closes the product window first, then the shop", function()
     eq(has("CraftlineProductWindow"), false)
 end)
 
+test("shift-click on an item puts it into the shop search", function()
+    reset()
+    local hooks = {}
+    local env = {
+        hooksecurefunc = function(name, fn) hooks[name] = fn end,
+    }
+    local c = client("Drakner", nil, nil, env)
+    scanTailoring(c)
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1 }
+    assert(hooks.ChatEdit_InsertLink, "not hooked")
+    -- shop closed: nothing happens
+    as(c, hooks.ChatEdit_InsertLink, "|cff1eff00|Hitem:4245::::|h[Kleiner Seidenbeutel]|h|r")
+    eq(c.ns.Shop.filter.search, "")
+    as(c, function() c.ns.UI.Show("shop"); c.ns.Shop.Open("i2997") end)
+    as(c, hooks.ChatEdit_InsertLink, "|cff1eff00|Hitem:4245::::|h[Kleiner Seidenbeutel]|h|r")
+    eq(c.ns.Shop.filter.search, "Kleiner Seidenbeutel")
+    eq(c.ns.Shop.ProductShown(), false, "product window still open")
+    eq(#as(c, c.ns.Catalog.List, c.ns.Shop.filter), 1)
+    -- a recipe link from the professions window
+    as(c, hooks.ChatEdit_InsertLink, "|cffffd000|Henchant:3915|h[Schneiderei: Bolzen aus Wollstoff]|h|r")
+    eq(c.ns.Shop.filter.search, "Bolzen aus Wollstoff")
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

@@ -152,6 +152,7 @@ local api = {
     DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) STUB.lastPrint = msg end },
     SlashCmdList = {},
     C_Timer = { After = function(_, fn) fn() end },
+    ChatEdit_InsertLink = function(link) STUB.chatLink = link; return false end,
 }
 
 -- Builds an environment for addon files: reads fall back to the stub API and
