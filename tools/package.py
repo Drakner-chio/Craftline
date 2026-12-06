@@ -16,7 +16,7 @@ def main():
     with open(os.path.join(ROOT, "Craftline.toc"), encoding="utf-8") as f:
         toc = f.read()
     files = [l.strip() for l in toc.splitlines() if l.strip() and not l.startswith("#")]
-    extra = ["LICENSE", "README.md", "CHANGELOG.md", "media/Logo.tga"]
+    extra = ["LICENSE", "README.md", "CHANGELOG.md", "media/Logo.tga", "media/Glow.tga"]
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", f"Craftline-{version}.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
