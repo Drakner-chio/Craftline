@@ -1,19 +1,70 @@
-# Craftline
+![Craftline](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/media/icon-400.png)
 
-**A shop for your group's professions.** Every recipe your group can craft together, browsable like an online shop: icons, categories, search, bestsellers – and orders with a page for the crafter.
+## Your group's crafting shop
 
-## Features
-- **Shop** with all recipes of your group, sorted by category and profession, with search
-- **Express**: crafters who are in your group right now
-- **Product page**: pick a crafter or wish to anyone who can craft it; mats with **Auctionator** prices and what you already have; choose *I bring the mats* or *Crafter buys the mats*, quantity, tip and a note
-- **My orders**: status from ordered to received, cancel, star ratings and short reviews
-- **Sales**: accept, decline, mats received, crafted, handed over; missing mats and a shopping list
-- **Alts remembered**: every character's recipes are kept, so your alt's recipes stay in the shop while you play your main
-- Syncs **only within your group**, with everyone currently in it
-- Trading stays manual: gold and items change hands in the normal trade window
+**Craftline** turns your group's professions into an in-game online shop. Every recipe anyone in your group can craft – alts included – shows up as a product with picture, price and rating. Pick what you want, choose a crafter, order it, and follow it from *ordered* to *received*. Crafters get a page of their own with incoming orders, missing mats and a shopping list.
 
-Requires **Auctionator**. Open each profession window once per character so Craftline can read the recipes.
+Just a bit of fun for your group: trading stays in the normal trade window, nothing is automated.
 
-Looks like Syncline, Sideline and Paceline and follows EllesmereUI, ElvUI or the RestedXP theme.
+### The shop
 
-`/craftline` or `/crl` opens the shop.
+- **Product cards** with the item's picture, name in its quality colour, star rating, mat cost and a delivery line
+- **Search** at the top, **category bar** below: weapons, armor, consumables, enchants, bags, trade goods …
+- **Sort** by bestsellers, rating, mat cost or name – the most ordered item of each category gets a **Bestseller** band
+- **Express**: the crafter is in your group right now
+- **Shift-click** an item or recipe anywhere (professions window, bags) while the shop is open to search for it
+
+### Filters
+
+- Profession and **crafter** (a single player)
+- **Rarity** – several at once
+- **Required level** from–to, or *up to my level*
+- **Type** (cloth, leather, mail, plate, weapon types …) and **slot** (head, chest, hands …)
+- Customer rating 4 stars and up
+- **Mat cost** up to an amount
+- **Express only**, **only mine**, **mats in my bags**, **usable by me** (your class's weapon and armor types, up to your level)
+
+### Product page
+
+- Big picture, rating, bestseller rank, which of your own characters can craft it
+- **Pick a crafter** – with stars and Express – or send a **wish to anyone** who can craft it
+- **Mats** with **Auctionator** prices and how many you already have
+- **Buy box**: *I bring the mats* or *crafter buys the mats*, quantity, tip, a note for the crafter
+- **Add to cart** or **order now**
+- *Customers who ordered this also ordered …*
+
+### Cart and orders
+
+- **Cart** with subtotal and checkout – every line becomes an order
+- **My orders** with a delivery bar: ordered → accepted → crafted → received
+- Cancel, confirm receipt, give **1–5 stars** and a short review
+
+### For crafters
+
+- **Sales**: orders for you and wishes you can craft – accept, decline, mats received, crafted, handed over
+- See which mats you're missing and a **shopping list** for everything you buy yourself
+- Your rating from all your customers
+- A chat line when a new order comes in (can be turned off)
+
+### Alts and syncing
+
+- Open each profession window once per character – Craftline remembers the recipes of **every character, alts included**
+- A player who can craft something on his main and an alt is listed once, with the character he's on
+- Syncs **only within your group**, with everyone in it right now: recipes, orders, ratings
+- Works **solo** too: the shop shows everything Craftline remembers, and orders placed alone are sent at the next group sync
+- German and English clients in one group work fine
+
+### Looks like your UI
+
+- Its own shop look in Craftline blue and WoW gold, windows always opaque
+- Fonts and buttons follow **EllesmereUI**, **ElvUI** or the **RestedXP theme**, like Syncline, Sideline and Paceline
+- **ESC** closes the product page first, then the shop
+- Minimap button (left-click: shop, right-click: sales), entry in the minimap's addon menu, settings page (*Options → AddOns → Craftline*)
+
+### Commands
+
+`/craftline` or `/crl` – shop · `/crl <text>` – search · `/crl orders` · `/crl sales` · `/crl crafters` · `/crl sync` · `/crl options` · `/crl version`
+
+Requires **Auctionator** (for prices).
+
+Open source (MIT): [GitHub](https://github.com/Drakner-chio/Craftline)
