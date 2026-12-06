@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Grotesk; src: url("fonts/space-grotesk-latin-wght-normal.woff2"); font-weight: 300 700; }
+@font-face { font-family: Inter; src: url("fonts/inter-latin-wght-normal.woff2"); font-weight: 100 900; }
+:root {
+  --blue: #4fc3f7; --blue-hi: #82d6fb; --blue-dim: #12394a; --gold: #f5c44d; --gold-hi: #ffd873;
+  --green: #66d980; --red: #e06060; --ribbon: #d96b33;
+  --ink: #eef0f4; --text: #b9bec8; --muted: #8a909b; --faint: #5f6570;
+  --line: #23262c; --edge: #30343b; --panel: #14171b; --field: #0b0d10;
+  --bar: #1a2130; --nav: #262f42;
+  --q1: #ffffff; --q2: #1eff00; --q3: #0070dd; --q4: #a335ee;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #08090b; font-family: Inter, sans-serif; color: var(--text); }
+.wrap { padding: 20px; display: flex; flex-direction: column; gap: 20px; width: 1240px; }
+.banner {
+  width: 1200px; height: 620px; position: relative; overflow: hidden; border-radius: 18px;
+  background: radial-gradient(ellipse at 78% 35%, #0f2430 0%, #0e151b 38%, #0b0d10 72%);
+}
+.banner::after { content: ""; position: absolute; inset: 0; border: 1px solid #1c2c36; border-radius: 18px; pointer-events: none; }
+.card { height: 100%; padding: 44px 56px; display: grid; grid-template-columns: 400px 1fr; gap: 40px; position: relative; }
+.brand { position: absolute; top: 38px; left: 56px; display: flex; align-items: center; gap: 12px; }
+.brand img { width: 34px; height: 34px; }
+.brand span { font-family: Grotesk; font-weight: 700; font-size: 22px; color: var(--ink); }
+.left { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-top: 36px; }
+.pill { align-self: flex-start; color: var(--blue); background: rgba(79,195,247,.1); border: 1px solid rgba(79,195,247,.45);
+        border-radius: 999px; padding: 4px 14px; font-family: Grotesk; font-weight: 600; font-size: 13px;
+        letter-spacing: 1.4px; text-transform: uppercase; }
+h2 { margin: 0; font-family: Grotesk; font-weight: 700; font-size: 48px; line-height: 1.04; color: var(--ink); letter-spacing: -1px; }
+h2 em { font-style: normal; color: var(--blue); }
+h2 b { font-weight: 700; color: var(--gold); }
+.lead { margin: 0; font-size: 18.5px; line-height: 1.5; color: var(--text); }
+.foot { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.right { position: relative; display: flex; align-items: center; justify-content: center; }
+
+/* Craftline window */
+.win { background: #0d0e11; border: 1px solid var(--edge); box-shadow: 0 24px 60px rgba(0,0,0,.65); font-size: 12px; color: var(--ink); overflow: hidden; }
+.title { height: 26px; background: #08090b; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.title img { width: 15px; height: 15px; }
+.title b { font-family: Grotesk; color: var(--blue); font-size: 13px; }
+.title i { font-style: normal; color: var(--faint); font-size: 11px; }
+.title .x { margin-left: auto; color: var(--muted); }
+.top { height: 46px; background: var(--bar); display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+.top .home { display: flex; align-items: center; gap: 7px; }
+.top .home img { width: 26px; height: 26px; }
+.top .home b { font-family: Grotesk; font-size: 17px; display: block; line-height: 1; }
+.top .home i { font-style: normal; color: var(--gold); font-size: 8.5px; display: block; margin-top: 2px; }
+.search { display: flex; height: 28px; flex: 1; max-width: 230px; }
+.search div { flex: 1; background: var(--field); border: 1px solid #3a3e46; color: var(--faint); padding: 6px 8px; font-size: 11.5px; }
+.search span { width: 30px; background: var(--gold); display: flex; align-items: center; justify-content: center; }
+.links { margin-left: auto; display: flex; gap: 14px; }
+.links div { font-size: 9.5px; color: #c0c6d6; line-height: 1.25; }
+.links div b { display: block; font-size: 11.5px; color: #fff; }
+.links .cart { display: flex; align-items: center; gap: 5px; }
+.links .cart img { width: 22px; height: 22px; }
+.links .cart s { text-decoration: none; color: var(--gold); font-weight: 700; font-size: 11px; position: relative; top: -8px; left: -14px; margin-right: -10px; }
+.nav { height: 24px; background: var(--nav); display: flex; align-items: center; gap: 15px; padding: 0 10px; font-size: 11.5px; color: #fff; }
+.nav .on { color: var(--gold); }
+.nav .st { margin-left: auto; color: #c0c6d6; font-size: 10.5px; }
+.page { display: grid; grid-template-columns: 128px minmax(0, 1fr); }
+.side { padding: 8px 8px; }
+.cap { color: var(--muted); font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; margin: 6px 0 4px 2px; }
+.sb { border: 1px solid #3a3e46; background: #1d1f24; padding: 3px 6px; margin-bottom: 3px; font-size: 10.5px; display: flex; gap: 5px; align-items: center; }
+.sb.on { background: var(--blue); border-color: var(--blue); color: #08131a; }
+.sb i { font-style: normal; color: var(--muted); margin-left: auto; }
+.sb.on i { color: #0d3245; }
+.box { width: 10px; height: 10px; border: 1px solid #5f6570; background: #111; display: inline-block; }
+.box.on { background: var(--green); border-color: var(--green); }
+.grid { padding: 8px 10px 10px 4px; }
+.res { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 11.5px; }
+.res span { border: 1px solid #3a3e46; background: #1d1f24; padding: 3px 10px; font-size: 10.5px; }
+.cards { display: grid; gap: 6px; }
+.pc { min-width: 0; background: var(--panel); border: 1px solid var(--line); padding: 6px 7px 7px; position: relative; }
+.pc.hl { border-color: var(--gold); }
+.pic { height: 70px; display: flex; align-items: center; justify-content: center; position: relative; }
+.pic .glow { position: absolute; width: 96px; height: 96px; border-radius: 50%; filter: blur(14px); opacity: .5; }
+.pic svg { position: relative; width: 48px; height: 48px; outline: 1px solid; }
+.rib { position: absolute; left: -7px; top: -6px; background: var(--ribbon); color: #fff; font-size: 8.5px; font-weight: 700; padding: 2px 6px; z-index: 2; }
+.pc .nm { font-weight: 700; font-size: 11px; margin-top: 5px; height: 28px; line-height: 1.2; }
+.stars { color: var(--gold); font-size: 10px; letter-spacing: 1px; }
+.stars s { text-decoration: none; color: #3a3e46; }
+.stars em { font-style: normal; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+.price { color: var(--gold); font-family: Grotesk; font-weight: 700; font-size: 13px; white-space: nowrap; margin-top: 2px; }
+.price em { font-style: normal; color: var(--muted); font-family: Inter; font-weight: 400; font-size: 10px; margin-left: 4px; }
+.dl { font-size: 9.5px; color: var(--green); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl.later { color: var(--muted); }
+.by { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+.xp { color: var(--blue); font-size: 9.5px; font-weight: 600; }
+
+/* product page */
+.prod { display: grid; grid-template-columns: 170px 1fr 190px; gap: 14px; padding: 12px; }
+.bigpic { height: 170px; display: flex; align-items: center; justify-content: center; position: relative; }
+.bigpic .glow { position: absolute; width: 150px; height: 150px; border-radius: 50%; filter: blur(22px); opacity: .55; }
+.bigpic svg { position: relative; width: 80px; height: 80px; outline: 1px solid; }
+.ptitle { font-family: Grotesk; font-size: 18px; font-weight: 700; line-height: 1.15; }
+.pby { color: var(--blue); font-size: 11.5px; margin-top: 6px; }
+.pbadge { color: var(--ribbon); font-size: 10.5px; margin-top: 3px; }
+.hr { height: 1px; background: var(--line); margin: 8px 0; }
+.bigprice { color: var(--gold); font-family: Grotesk; font-weight: 700; font-size: 19px; }
+.bigprice em { font-style: normal; color: var(--muted); font-family: Inter; font-weight: 400; font-size: 11px; margin-left: 5px; }
+.crs .sb { font-size: 11px; padding: 4px 7px; }
+.mats div { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 0; }
+.mats svg { width: 18px; height: 18px; }
+.mats .h { margin-left: 4px; font-size: 10.5px; }
+.mats .p { margin-left: auto; color: var(--text); }
+.buybox { background: var(--panel); border: 1px solid var(--line); padding: 10px; }
+.buybox .tot { color: var(--gold); font-family: Grotesk; font-weight: 700; font-size: 21px; }
+.buybox .note { color: var(--muted); font-size: 9.5px; margin: 2px 0 8px; }
+.btn { border: 1px solid #3a3e46; background: #1d1f24; padding: 5px 8px; text-align: center; font-size: 11px; margin-top: 5px; }
+.btn.on { background: var(--blue); border-color: var(--blue); color: #08131a; }
+.big1 { background: var(--gold); color: #141108; text-align: center; font-weight: 600; padding: 8px; margin-top: 10px; font-size: 12px; }
+.big2 { background: var(--blue); color: #08131a; text-align: center; font-weight: 600; padding: 8px; margin-top: 6px; font-size: 12px; }
+.field { background: var(--field); border: 1px solid #3a3e46; color: var(--faint); padding: 5px 7px; font-size: 10.5px; margin-top: 5px; }
+
+/* lists */
+.lst { padding: 10px 12px; }
+.lst h3 { margin: 0 0 8px; font-family: Grotesk; font-size: 16px; }
+.lh { display: grid; color: var(--muted); font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; padding: 0 6px 4px; }
+.lr { display: grid; align-items: center; padding: 5px 6px; font-size: 11.5px; border-bottom: 1px solid #16181c; }
+.lr.on { background: #1a1c20; box-shadow: inset 3px 0 0 var(--blue); }
+.lr svg { width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; }
+.prog { margin: 12px 6px 4px; }
+.prog .track { height: 6px; background: var(--line); position: relative; }
+.prog .track b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--green); }
+.prog .steps { display: flex; justify-content: space-between; font-size: 10.5px; margin-top: 6px; color: var(--muted); }
+.prog .steps .on { color: var(--green); }
+.btns { display: flex; gap: 5px; margin: 10px 6px 0; }
+.btns .btn { margin: 0; padding: 5px 10px; }
+.shop { margin: 10px 6px 0; font-size: 10.5px; color: var(--muted); }
+.shop b { color: var(--gold); letter-spacing: 1px; font-size: 9.5px; margin-right: 6px; }
+
+/* chat line */
+.chat { position: absolute; background: rgba(8,9,11,.85); border: 1px solid var(--line); padding: 8px 12px; font-size: 12.5px; color: #e8e8e8; }
+.chat b { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1: the shop -->
+<section class="banner" id="b1">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Your group's crafting shop</div>
+      <h2>Everything your group can craft. <em>One shop.</em></h2>
+      <p class="lead">Craftline turns your group's professions into an in-game online shop: every recipe as a product with picture, price and rating – alts included.</p>
+      <p class="foot">Made for World of Warcraft: Forever · prices from Auctionator · English &amp; German</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:640px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.2.0</i><span class="x">×</span></div>
+        <div class="top">
+          <div class="home"><img src="../../media/icon-400.png"><div><b>Craftline</b><i>Crafting shop of your group</i></div></div>
+          <div class="search"><div>Search the shop …</div><span data-lens></span></div>
+          <div class="links">
+            <div>Hello, Drakner<b>My orders</b></div>
+            <div>For crafters<b>Sales (2)</b></div>
+            <div class="cart"><img src="../../media/icon-400.png"><s>3</s><b>Cart</b></div>
+          </div>
+        </div>
+        <div class="nav"><span class="on">Everything</span><span>Weapons</span><span>Armor</span><span>Consumables</span><span>Enchants</span><span>Bags</span><span class="st">3 in the group</span></div>
+        <div class="page">
+          <div class="side">
+            <div class="cap">Professions</div>
+            <div class="sb on">All professions</div>
+            <div class="sb">Alchemy <i>34</i></div>
+            <div class="sb">Blacksmithing <i>89</i></div>
+            <div class="sb">Tailoring <i>48</i></div>
+            <div class="sb">Cooking <i>26</i></div>
+            <div class="cap">Rarity</div>
+            <div class="sb"><span class="box"></span><span style="color:#fff">Common</span></div>
+            <div class="sb"><span class="box on"></span><span style="color:var(--q2)">Uncommon</span></div>
+            <div class="sb"><span class="box"></span><span style="color:#2f8ff0">Rare</span></div>
+          </div>
+          <div class="grid">
+            <div class="res">1–8 of 197 results<span>Sort: Bestsellers</span></div>
+            <div class="cards" style="grid-template-columns:repeat(4,minmax(0,1fr))" data-cards="shop"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2: product page -->
+<section class="banner" id="b2">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Product page</div>
+      <h2>Pick a crafter. <b>Order.</b> <em>Done.</em></h2>
+      <p class="lead">Choose who crafts it – or wish it to anyone who can. See the mats with auction house prices, decide who brings them, add a tip and a note.</p>
+      <p class="foot">Add to cart or order now · Express = the crafter is in your group · "customers also ordered"</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:640px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><span class="x">×</span></div>
+        <div class="prod">
+          <div>
+            <div class="bigpic" data-big="sword:3"></div>
+            <div style="color:var(--muted); font-size:10.5px; margin-top:4px">Weapons › Blacksmithing</div>
+            <div style="color:var(--muted); font-size:10.5px; margin-top:8px">Estimated delivery: tonight after the raid.</div>
+          </div>
+          <div>
+            <div class="ptitle" style="color:#2f8ff0">Moonsteel Broadsword</div>
+            <div class="pby">by Thorgar, Elara</div>
+            <div class="stars" style="margin-top:4px">★★★★★<em>4.8 (12)</em></div>
+            <div class="pbadge">#1 Bestseller in Weapons</div>
+            <div class="hr"></div>
+            <div class="bigprice">4g 86s<em>mat cost</em></div>
+            <div class="cap" style="margin-top:10px">Crafter</div>
+            <div class="crs">
+              <div class="sb">Anyone who can craft it (wish list)</div>
+              <div class="sb on">Thorgar &nbsp;★★★★★ <span style="margin-left:auto; font-weight:600">⚡ Express</span></div>
+              <div class="sb">Elara &nbsp;<span style="color:var(--gold)">★★★★</span><span style="color:#555">★</span></div>
+            </div>
+            <div class="cap" style="margin-top:10px">Mats for 1×</div>
+            <div class="mats" data-mats></div>
+          </div>
+          <div class="buybox">
+            <div class="tot">5g 36s</div>
+            <div class="note">mats 4g 86s + tip 50s</div>
+            <div style="font-size:10.5px; color:var(--green)">Express: today, in your group</div>
+            <div class="btn">I bring the mats</div>
+            <div class="btn on">Crafter buys the mats</div>
+            <div class="field">Tip: 50s</div>
+            <div class="field">Note: "for the tank, thanks!"</div>
+            <div class="big1">Add to cart</div>
+            <div class="big2">Order now</div>
+            <div style="color:var(--muted); font-size:9.5px; margin-top:8px">Payment and handover in the normal trade window.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3: orders -->
+<section class="banner" id="b3">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Cart and orders</div>
+      <h2>From ordered to <em>received.</em></h2>
+      <p class="lead">Fill your cart, check out, and follow every order on its way: accepted, crafted, handed over. Rate your crafter with stars and a short review.</p>
+      <p class="foot">Orders placed alone wait for the next group sync · a chat line when something changes</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:640px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.2.0</i><span class="x">×</span></div>
+        <div class="lst">
+          <h3>My orders</h3>
+          <div class="lh" style="grid-template-columns:2.2fr 1.2fr 1.4fr 1fr"><span>Item</span><span>Crafter</span><span>Status</span><span style="text-align:right">Price</span></div>
+          <div data-orders></div>
+          <div class="prog">
+            <div class="track"><b style="width:66%"></b></div>
+            <div class="steps"><span class="on">Ordered</span><span class="on">Accepted</span><span class="on">Crafted</span><span>Received</span></div>
+          </div>
+          <div class="btns"><span class="btn">Cancel</span><span class="btn on">Received</span><span class="btn" style="color:var(--gold)">★★★★★</span><span class="btn">Whisper</span></div>
+        </div>
+      </div>
+      <div class="chat" style="right:-6px; bottom:36px"><b>Craftline</b>: Your order 1× Moonsteel Broadsword (Thorgar): Crafted – ready</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4: for crafters -->
+<section class="banner" id="b4">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">For crafters</div>
+      <h2>Your orders. Your mats. <b>Your stars.</b></h2>
+      <p class="lead">Orders for you and wishes you can craft land on your sales page. Craftline shows which mats are missing and keeps a shopping list for everything you buy yourself.</p>
+      <p class="foot">Accept · decline · mats received · crafted · handed over</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:640px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.2.0</i><span class="x">×</span></div>
+        <div class="lst">
+          <h3>Sales</h3>
+          <div class="lh" style="grid-template-columns:2fr 1fr 1.3fr 1.3fr 1fr"><span>Item</span><span>Customer</span><span>Status</span><span>Mats</span><span style="text-align:right">You get</span></div>
+          <div data-sales></div>
+          <div class="btns"><span class="btn on">Accept</span><span class="btn">Decline</span><span class="btn">Mats received</span><span class="btn">Crafted</span><span class="btn">Handed over</span></div>
+          <div class="shop"><b>SHOPPING LIST</b>12× Iron Bar, 4× Heavy Grinding Stone, 2× Silk Thread</div>
+          <div class="shop" style="text-align:right">Your rating: <span style="color:var(--gold)">★★★★★</span> 4.8 (12)</div>
+        </div>
+      </div>
+      <div class="chat" style="left:20px; bottom:40px"><b>Craftline</b>: Elara wishes for 5× Heavy Wool Bandage – you can craft it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5: filters and alts -->
+<section class="banner" id="b5">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Filters and alts</div>
+      <h2>Find it fast. <em>Even on your alt.</em></h2>
+      <p class="lead">Filter by rarity, level, type, slot, crafter or mat cost, or show only what you can use. Craftline remembers every character's recipes, so your alt's crafts stay in the shop.</p>
+      <p class="foot">Shift-click an item anywhere to search for it · syncs only within your group · works solo too</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:640px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.2.0</i><span class="x">×</span></div>
+        <div class="nav"><span>Everything</span><span>Weapons</span><span class="on">Armor</span><span>Consumables</span><span>Enchants</span><span class="st">not in a group</span></div>
+        <div class="page" style="grid-template-columns:190px minmax(0, 1fr)">
+          <div class="side">
+            <div class="cap">Crafter</div>
+            <div class="sb">Drakner <span style="color:var(--muted)">(you)</span><i>131</i></div>
+            <div class="sb on">Thorgar<i>64</i></div>
+            <div class="cap">Required level</div>
+            <div style="display:flex; gap:5px"><div class="field" style="flex:1; margin:0 0 3px; color:var(--ink)">30</div><div class="field" style="flex:1; margin:0 0 3px; color:var(--ink)">45</div></div>
+            <div class="cap">Type</div>
+            <div class="sb">Mail<i>12</i></div>
+            <div class="sb on">Plate<i>19</i></div>
+            <div class="cap">Slot</div>
+            <div class="sb">Head<i>3</i></div>
+            <div class="sb on">Chest<i>5</i></div>
+            <div class="sb">Hands<i>4</i></div>
+            <div class="cap">Availability</div>
+            <div class="sb"><span class="box"></span>Express only</div>
+            <div class="sb"><span class="box on"></span>Usable by me</div>
+          </div>
+          <div class="grid">
+            <div class="res">1–3 of 3 results<span>Sort: Rating</span></div>
+            <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))" data-cards="plate"></div>
+            <div style="margin-top:10px; font-size:10.5px; color:var(--muted)">Crafters</div>
+            <div class="lr" style="grid-template-columns:1fr 1.6fr 0.5fr; border:0; padding-left:0"><span>Thorgar <span class="xp">⚡</span></span><span style="color:var(--muted)">Blacksmithing 300/300</span><span style="text-align:right">64</span></div>
+            <div class="lr" style="grid-template-columns:1fr 1.6fr 0.5fr; border:0; padding-left:0"><span>&nbsp;&nbsp;Thorbank <span style="color:var(--muted)">alt</span></span><span style="color:var(--muted)">Mining 275/300</span><span style="text-align:right">9</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+// Invented item pictures (simple shapes, not the game's art)
+const Q = { 1: "#ffffff", 2: "#1eff00", 3: "#2f8ff0", 4: "#a335ee" };
+const BG = { sword: ["#3b4a6b", "#141a28"], dagger: ["#4a3b5b", "#17121f"], chest: ["#6b5a3b", "#221a10"],
+  bag: ["#5b3b2b", "#1f130c"], potion: ["#2b4b6b", "#0c1624"], bread: ["#6b4b2b", "#24170b"],
+  bandage: ["#5a5a5a", "#1c1c1c"], helm: ["#4b4b5b", "#15151c"], gloves: ["#5b4b3b", "#1d160f"],
+  bar: ["#4b5b6b", "#121820"], stone: ["#4b4b4b", "#161616"], thread: ["#5b3b5b", "#1c111c"], ring: ["#5b4b2b", "#1e170c"] };
+const SHAPES = {
+  sword: '<path d="M44 8 L50 10 L22 42 L18 40 Z" fill="#dfe6f2"/><path d="M14 36 L24 46 L21 49 L11 39 Z" fill="#c9a24a"/><path d="M12 48 L16 52 L10 56 L8 54 Z" fill="#7a5a2a"/>',
+  dagger: '<path d="M40 12 L46 14 L26 38 L22 36 Z" fill="#e6e6ee"/><path d="M18 34 L28 42 L25 45 L15 37 Z" fill="#a37ad0"/><path d="M16 44 L20 48 L15 53 L12 50 Z" fill="#5a3a7a"/>',
+  chest: '<path d="M16 14 L26 10 L32 14 L38 10 L48 14 L46 30 L42 52 L22 52 L18 30 Z" fill="#b8bcc6"/><path d="M26 10 L32 14 L38 10 L38 18 L32 22 L26 18 Z" fill="#8a8f9a"/><rect x="22" y="30" width="20" height="4" fill="#d4af37"/>',
+  bag: '<path d="M18 24 Q32 14 46 24 L50 50 Q32 56 14 50 Z" fill="#b07a4a"/><path d="M24 22 Q32 10 40 22" stroke="#5a3a1a" stroke-width="3" fill="none"/><rect x="28" y="34" width="8" height="6" fill="#e0c070"/>',
+  potion: '<rect x="28" y="10" width="8" height="10" fill="#c8c8d0"/><path d="M24 20 L40 20 L46 46 Q32 54 18 46 Z" fill="#4aa8ff"/><path d="M22 34 L42 34 L45 46 Q32 52 19 46 Z" fill="#1e6ad0"/>',
+  bread: '<ellipse cx="32" cy="36" rx="20" ry="13" fill="#c8893f"/><path d="M20 32 L24 28 M28 30 L32 26 M36 30 L40 26" stroke="#f0c880" stroke-width="3"/>',
+  bandage: '<rect x="14" y="22" width="36" height="20" rx="6" fill="#e8e4d8"/><rect x="28" y="22" width="8" height="20" fill="#c84a4a"/>',
+  helm: '<path d="M14 40 Q14 14 32 12 Q50 14 50 40 L44 40 L42 30 L22 30 L20 40 Z" fill="#b8bcc6"/><rect x="30" y="30" width="4" height="14" fill="#8a8f9a"/>',
+  gloves: '<path d="M20 52 L20 26 Q20 20 25 20 L25 14 Q28 11 30 14 L30 12 Q33 9 35 12 L35 14 Q38 11 40 14 L40 28 L46 24 Q50 26 46 32 L40 42 L40 52 Z" fill="#9a7a5a"/>',
+  bar: '<path d="M10 40 L20 26 L54 26 L46 40 Z" fill="#c8ccd6"/><path d="M10 40 L46 40 L46 46 L10 46 Z" fill="#8a8f9a"/>',
+  stone: '<path d="M14 40 Q12 24 28 20 Q46 18 50 32 Q52 46 34 48 Q18 50 14 40 Z" fill="#8a8f9a"/><path d="M20 30 L40 26" stroke="#c8ccd6" stroke-width="2"/>',
+  thread: '<ellipse cx="32" cy="32" rx="14" ry="18" fill="#c070c0"/><path d="M20 24 L44 30 M20 32 L44 38 M22 40 L42 44" stroke="#8a3a8a" stroke-width="2"/>',
+  ring: '<circle cx="32" cy="36" r="14" stroke="#e0b84a" stroke-width="6" fill="none"/><circle cx="32" cy="20" r="6" fill="#4ad0ff"/>',
+};
+function pic(kind, q, cls) {
+  const [a, b] = BG[kind];
+  return `<div class="glow" style="background:${q > 1 ? Q[q] : '#9aa8c8'}; opacity:${q > 1 ? .5 : .22}"></div>` +
+    `<svg viewBox="0 0 64 64" style="outline-color:${q > 1 ? Q[q] : '#4a4e58'}"><defs><radialGradient id="g${kind}${cls}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>` +
+    `<rect width="64" height="64" fill="url(#g${kind}${cls})"/>${SHAPES[kind]}</svg>`;
+}
+function icon(kind, q) { return pic(kind, q, "i").replace(/<div class="glow"[^>]*><\/div>/, "").replace('<svg ', '<svg style="outline:1px solid ' + (q > 1 ? Q[q] : '#4a4e58') + '" '); }
+const stars = (n, c) => n ? '★'.repeat(n) + '<s>' + '★'.repeat(5 - n) + '</s><em>' + c + '</em>' : '<em style="margin:0">no ratings yet</em>';
+function card(p) {
+  return `<div class="pc${p.hl ? ' hl' : ''}">${p.best ? '<div class="rib">Bestseller</div>' : ''}<div class="pic">${pic(p.k, p.q, p.n.length)}</div>
+    <div class="nm" style="color:${Q[p.q]}">${p.n}</div><div class="stars">${stars(p.s, p.c)}</div>
+    <div class="price">${p.p}<em>mats</em></div><div class="dl${p.later ? ' later' : ''}">${p.d}</div><div class="by">by ${p.by}</div></div>`;
+}
+const SHOP = [
+  { k: "potion", q: 1, n: "Greater Healing Potion", s: 5, c: 21, p: "1s 2c", d: "Express: today, in your group", by: "Elara +2", best: true },
+  { k: "sword", q: 3, n: "Moonsteel Broadsword", s: 5, c: 12, p: "4g 86s", d: "Express: today, in your group", by: "Thorgar +1", hl: true },
+  { k: "bag", q: 2, n: "Small Silk Pack", s: 4, c: 7, p: "20s 10c", d: "You can craft it yourself", by: "Drakner" },
+  { k: "bread", q: 1, n: "Hearty Hunter's Loaf", s: 4, c: 3, p: "64c", d: "When Mira is online", by: "Mira", later: true },
+  { k: "chest", q: 2, n: "Barbaric Iron Breastplate", s: 0, p: "1g 13s", d: "You can craft it yourself", by: "Drakner" },
+  { k: "bandage", q: 1, n: "Heavy Wool Bandage", s: 5, c: 9, p: "9s", d: "Express: today, in your group", by: "Elara" },
+  { k: "ring", q: 3, n: "Starfire Band", s: 0, p: "2g 40s", d: "When Mira is online", by: "Mira", later: true },
+  { k: "dagger", q: 4, n: "Shadow Fang Dirk", s: 5, c: 4, p: "11g 5s", d: "Express: today, in your group", by: "Thorgar" },
+];
+const PLATE = [
+  { k: "chest", q: 3, n: "Imperial Plate Chest", s: 5, c: 6, p: "6g 12s", d: "Express: today, in your group", by: "Thorgar", best: true },
+  { k: "chest", q: 2, n: "Thorium Breastplate", s: 4, c: 3, p: "3g 75s", d: "Express: today, in your group", by: "Thorgar" },
+  { k: "chest", q: 2, n: "Ornate Steel Cuirass", s: 0, p: "2g 2s", d: "Express: today, in your group", by: "Thorgar" },
+];
+document.querySelectorAll('[data-cards]').forEach(el => {
+  el.innerHTML = (el.dataset.cards === 'shop' ? SHOP : PLATE).map(card).join('');
+});
+document.querySelectorAll('[data-big]').forEach(el => {
+  const [k, q] = el.dataset.big.split(':');
+  el.innerHTML = pic(k, +q, 'big').replace('class="glow"', 'class="glow" ');
+});
+document.querySelectorAll('[data-lens]').forEach(el => {
+  el.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4.5" stroke="#141108" stroke-width="2" fill="none"/><path d="M10 10 L14 14" stroke="#141108" stroke-width="2.2"/></svg>';
+});
+document.querySelector('[data-mats]').innerHTML = [
+  ["bar", 1, "12× Moonsteel Bar", "12/12", true, "3g 60s"],
+  ["stone", 1, "4× Heavy Grinding Stone", "1/4", false, "52s"],
+  ["thread", 1, "2× Silk Thread", "2/2", true, "34s"],
+].map(([k, q, n, h, ok, p]) => `<div>${icon(k, q)}${n}<span class="h" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${h}</span><span class="p">${p}</span></div>`).join('');
+const ORD = [
+  ["sword", 3, "1× Moonsteel Broadsword", "Thorgar ⚡", ["Crafted – ready", "var(--green)"], "5g 36s", true],
+  ["potion", 1, "10× Greater Healing Potion", "Elara ⚡", ["Accepted · mats received", "var(--blue)"], "1g"],
+  ["bag", 2, "2× Small Silk Pack", "anyone", ["Ordered", "var(--gold)"], "40s"],
+  ["bread", 1, "20× Hearty Hunter's Loaf", "Mira", ["Received", "var(--muted)"], "1g 28s"],
+];
+document.querySelector('[data-orders]').innerHTML = ORD.map(([k, q, n, c, [st, col], p, on]) =>
+  `<div class="lr${on ? ' on' : ''}" style="grid-template-columns:2.2fr 1.2fr 1.4fr 1fr"><span style="color:${Q[q]}">${icon(k, q)}${n}</span><span>${c.replace('⚡', '<span class="xp">⚡</span>')}</span><span style="color:${col}">${st}</span><span style="text-align:right">${p}</span></div>`).join('');
+const SAL = [
+  ["bandage", 1, "5× Heavy Wool Bandage", "Elara ⚡", ["Wish – anyone", "var(--gold)"], "you buy the mats", "45s", true],
+  ["chest", 2, "1× Barbaric Iron Breastplate", "Mira", ["Ordered", "var(--gold)"], "mats missing", "1g 63s"],
+  ["helm", 2, "1× Green Iron Helm", "Thorgar ⚡", ["Accepted · mats received", "var(--blue)"], "customer brings", "50s"],
+  ["gloves", 1, "1× Heavy Leather Gloves", "Elara ⚡", ["Crafted – ready", "var(--green)"], "you buy the mats", "38s"],
+];
+document.querySelector('[data-sales]').innerHTML = SAL.map(([k, q, n, c, [st, col], m, p, on]) =>
+  `<div class="lr${on ? ' on' : ''}" style="grid-template-columns:2fr 1fr 1.3fr 1.3fr 1fr"><span style="color:${Q[q]}">${icon(k, q)}${n}</span><span>${c.replace('⚡', '<span class="xp">⚡</span>')}</span><span style="color:${col}">${st}</span><span style="color:${m === 'mats missing' ? 'var(--red)' : 'var(--muted)'}">${m}</span><span style="text-align:right">${p}</span></div>`).join('');
+document.fonts.ready.then(() => { document.title = 'ready'; });
+</script>
+</body>
+</html>

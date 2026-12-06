@@ -1,4 +1,4 @@
-![Craftline](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/media/icon-400.png)
+![Craftline – everything your group can craft, one shop](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-1.jpg)
 
 ## Your group's crafting shop
 
@@ -16,6 +16,9 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 ### Filters
 
+![Find it fast, even on your alt](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-5.jpg)
+
+
 - Profession and **crafter** (a single player)
 - **Rarity** – several at once
 - **Required level** from–to, or *up to my level*
@@ -26,6 +29,9 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 ### Product page
 
+![Pick a crafter, order, done](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-2.jpg)
+
+
 - Big picture, rating, bestseller rank, which of your own characters can craft it
 - **Pick a crafter** – with stars and Express – or send a **wish to anyone** who can craft it
 - **Mats** with **Auctionator** prices and how many you already have
@@ -35,11 +41,17 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 ### Cart and orders
 
+![From ordered to received](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-3.jpg)
+
+
 - **Cart** with subtotal and checkout – every line becomes an order
 - **My orders** with a delivery bar: ordered → accepted → crafted → received
 - Cancel, confirm receipt, give **1–5 stars** and a short review
 
 ### For crafters
+
+![Your orders, your mats, your stars](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-4.jpg)
+
 
 - **Sales**: orders for you and wishes you can craft – accept, decline, mats received, crafted, handed over
 - See which mats you're missing and a **shopping list** for everything you buy yourself
