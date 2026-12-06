@@ -35,6 +35,14 @@ function Cat.Category(key, def)
     return BY_CLASS[class or -1] or "other"
 end
 
+-- { r, g, b } of a rarity
+function Cat.QualityRGB(q)
+    local c = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q or 1]
+    if type(c) == "table" and c.r then return { c.r, c.g, c.b } end
+    local hex = Cat.QualityHex(q)
+    return { tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, tonumber(hex:sub(7, 8), 16) / 255 }
+end
+
 function Cat.QualityHex(q)
     local c = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[q or 1]
     if type(c) == "table" and c.hex then return (c.hex:gsub("^|c", "")) end

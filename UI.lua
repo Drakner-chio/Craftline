@@ -138,23 +138,23 @@ function UI.ShopButton(parent, text, width, height, color, colorHi)
     return b
 end
 
--- A light picture tile with an icon in the middle (the "product photo")
+-- The "product photo": the item's icon at its own size on the card, a soft
+-- glow behind it and a thin frame, both in the item's rarity colour.
+UI.GLOW = "Interface\\AddOns\\Craftline\\media\\Glow"
 function UI.Tile(parent, w, h, iconSize)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(w, h)
-    local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    local c = UI.S.tile
-    bg:SetColorTexture(c[1], c[2], c[3], 1)
+    f.glow = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+    f.glow:SetTexture(UI.GLOW)
+    f.glow:SetSize(iconSize * 1.9, iconSize * 1.9)
+    f.glow:SetPoint("CENTER")
+    f.edge = f:CreateTexture(nil, "BORDER")
+    f.edge:SetSize(iconSize + 2, iconSize + 2)
+    f.edge:SetPoint("CENTER")
     f.icon = f:CreateTexture(nil, "ARTWORK")
     f.icon:SetSize(iconSize, iconSize)
     f.icon:SetPoint("CENTER")
     f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    -- a soft shadow under the icon, so it sits on the tile
-    local sh = f:CreateTexture(nil, "BORDER")
-    sh:SetSize(iconSize + 4, iconSize + 4)
-    sh:SetPoint("CENTER", 0, -2)
-    sh:SetColorTexture(0, 0, 0, 0.18)
     -- ribbon in the corner ("Bestseller")
     f.ribbon = CreateFrame("Frame", nil, f)
     f.ribbon:SetPoint("TOPLEFT", 0, 0)
@@ -166,6 +166,19 @@ function UI.Tile(parent, w, h, iconSize)
     f.ribbon.text = ns.Theme.Text(f.ribbon, ns.L.BESTSELLER, 10, { 1, 1, 1 })
     f.ribbon.text:SetPoint("CENTER")
     f.ribbon:Hide()
+    -- uncommon and better: glow and frame in the rarity colour; poor and common: quiet grey
+    function f:SetQuality(q)
+        q = q or 1
+        if q >= 2 then
+            local c = ns.Catalog.QualityRGB(q)
+            self.glow:SetVertexColor(c[1], c[2], c[3], 0.55)
+            self.edge:SetColorTexture(c[1], c[2], c[3], 1)
+        else
+            self.glow:SetVertexColor(0.62, 0.68, 0.80, 0.22)
+            self.edge:SetColorTexture(0.30, 0.32, 0.37, 1)
+        end
+    end
+    f:SetQuality(1)
     function f:SetIcon(tex) self.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark") end
     return f
 end

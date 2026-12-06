@@ -46,10 +46,24 @@ def draw(size=400):
     return img.resize((size, size), Image.LANCZOS)
 
 
+def glow(size=128):
+    """A white, soft round glow (alpha falls off to the edge); tinted in the game."""
+    img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    px = img.load()
+    c = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            r = (((x - c) ** 2 + (y - c) ** 2) ** 0.5) / c
+            a = max(0.0, 1.0 - r) ** 1.8
+            px[x, y] = (255, 255, 255, int(255 * a))
+    return img
+
+
 if __name__ == "__main__":
     os.makedirs(MEDIA, exist_ok=True)
     big = draw()
     big.save(os.path.join(MEDIA, "icon-400.png"))
     big.resize((64, 64), Image.LANCZOS).save(os.path.join(MEDIA, "Logo.tga"))
     big.resize((128, 128), Image.LANCZOS).save(os.path.join(HERE, "preview-128.png"))
+    glow().save(os.path.join(MEDIA, "Glow.tga"))
     print("ok")

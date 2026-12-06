@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-beta5 – 2026-12-06
+
+- **Neue Produktbilder:** kein helles Bildfeld mehr. Das Icon steht in Originalgröße auf der Karte, mit weichem Lichtschein und dünnem Rahmen in der Seltenheitsfarbe (Verbreitet und Schlecht in ruhigem Grau). Produktseite und „Kunden bestellten auch“ genauso.
+
 ## 0.2.0-beta4 – 2026-12-06
 
 Neue Filter in der Seitenleiste (scrollt mit dem Mausrad):
