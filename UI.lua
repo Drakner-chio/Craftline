@@ -610,6 +610,8 @@ function UI.Show(tab)
     if not win:IsShown() then
         win:RestorePosition("CENTER", 0, 40)
         win:Show()
+        -- price snapshot for foreverline.de (at most every 10 minutes)
+        if ns.Snapshot then ns.Snapshot.Update(false) end
     end
     UI.Render()
 end

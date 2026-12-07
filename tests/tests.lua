@@ -617,6 +617,53 @@ test("one crafter entry per player, even with main and twink", function()
     end
 end)
 
+test("price snapshot for foreverline.de: items, locale, keep old prices", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    STUB.items[2592] = { name = "Wollstoff", icon = 132911 }
+    STUB.prices[2592], STUB.vendor[2321] = 120, 10
+    STUB.clock = 1700000100
+    as(c, c.ns.Snapshot.Update, true)
+    local items = c.db.items
+    eq(c.db.locale, "deDE")
+    -- mats and crafted items
+    for _, id in ipairs({ 2592, 4306, 2321, 2996, 2320, 2604, 2997, 4245, 2394 }) do
+        assert(items[id], "missing item " .. id)
+    end
+    eq(items[2592].n, "Wollstoff"); eq(items[2592].i, 132911); eq(items[2592].ah, 120); eq(items[2592].t, 1700000100)
+    eq(items[2321].v, 10); eq(items[2321].ah, nil)
+    eq(items[4306].t, nil, "no price, no time")
+    -- Auctionator has no price now: old value stays, time stays
+    STUB.prices[2592] = nil
+    STUB.clock = 1700009999
+    as(c, c.ns.Snapshot.Update, true)
+    eq(items[2592].ah, 120, "price lost"); eq(items[2592].t, 1700000100)
+    -- a new price updates value and time
+    STUB.prices[2592] = 150
+    STUB.clock = 1700020000
+    as(c, c.ns.Snapshot.Update, true)
+    eq(items[2592].ah, 150); eq(items[2592].t, 1700020000)
+    -- opening the shop: at most every 10 minutes
+    STUB.prices[2592] = 160
+    STUB.clock = 1700020100
+    eq(as(c, c.ns.Snapshot.Update, false), false)
+    STUB.clock = 1700020700
+    eq(as(c, c.ns.Snapshot.Update, false), true)
+    eq(items[2592].ah, 160)
+    -- a name that arrives later
+    STUB.items[4306] = { name = "Seidenstoff" }
+    fire(c, "GET_ITEM_INFO_RECEIVED", 4306, true)
+    eq(items[4306].n, "Seidenstoff")
+    -- logout writes a fresh snapshot
+    STUB.prices[2592] = 170
+    fire(c, "PLAYER_LOGOUT")
+    eq(items[2592].ah, 170)
+    -- never sent to the group
+    local sync = io.open(ROOT .. "/Sync.lua"):read("*a")
+    assert(not sync:find("db%.items"), "Sync.lua sends CraftlineDB.items")
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

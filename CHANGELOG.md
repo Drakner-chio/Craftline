@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-beta6 – 2026-12-07
+
+- **Preis-Schnappschuss für foreverline.de:** Craftline speichert für alle Mats aller bekannten Rezepte und alle hergestellten Gegenstände Name, Icon, Auktions- und Händlerpreis und den Zeitpunkt des Preises in `CraftlineDB.items` (Format `[itemID] = { n, i, ah, v, t }`), dazu die Client-Sprache in `CraftlineDB.locale`. Aktualisiert beim Öffnen des Shops (höchstens alle 10 Minuten) und beim Ausloggen; hat Auctionator gerade keinen Preis, bleibt der alte. Nur lokal, wird nicht mit der Gruppe geteilt.
+
 ## 0.2.0-beta5 – 2026-12-06
 
 - **Neue Produktbilder:** kein helles Bildfeld mehr. Das Icon steht in Originalgröße auf der Karte, mit weichem Lichtschein und dünnem Rahmen in der Seltenheitsfarbe (Verbreitet und Schlecht in ruhigem Grau). Produktseite und „Kunden bestellten auch“ genauso.

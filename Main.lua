@@ -78,7 +78,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- the modern client has TRADE_SKILL_LIST_UPDATE, the classic one
         -- TRADE_SKILL_UPDATE and CRAFT_*; only known events get registered
         ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",
-            "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
+            "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
             "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" })
         return
     end
@@ -100,7 +100,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
     elseif event == "GROUP_ROSTER_UPDATE" then
         ns.Sync.Roster()
         ns.UI.RenderSoon()
+    elseif event == "PLAYER_LOGOUT" then
+        -- last price snapshot before SavedVariables are written
+        ns.Snapshot.Update(true)
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "BAG_UPDATE_DELAYED" then
+        if event == "GET_ITEM_INFO_RECEIVED" and ns.Num(arg1) then ns.Snapshot.FillName(arg1) end
         ns.UI.RenderSoon()
         if ns.Shop.ProductShown() then ns.Shop.RenderProduct(true) end
     end

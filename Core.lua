@@ -202,12 +202,14 @@ function ns.InitDB()
     for k, v in pairs(ns.defaults) do
         if ns.db[k] == nil then ns.db[k] = v end
     end
-    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart" }) do
+    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart", "items" }) do
         ns.db[k] = type(ns.db[k]) == "table" and ns.db[k] or {}
     end
     -- one id per WoW account (all characters share this file): it groups mains and alts
     if type(ns.db.account) ~= "string" or ns.db.account == "" then ns.db.account = randomId() end
     ns.db.orderSeq = tonumber(ns.db.orderSeq) or 0
+    -- names in CraftlineDB.items are in this language (foreverline.de uploader)
+    ns.db.locale = ns.Str(ns.Call(_G.GetLocale)) or ns.db.locale
 end
 
 function ns.Opt(key)

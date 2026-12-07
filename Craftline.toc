@@ -24,6 +24,7 @@ Price.lua
 Catalog.lua
 Orders.lua
 Cart.lua
+Snapshot.lua
 Comm.lua
 Sync.lua
 UI.lua
