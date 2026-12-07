@@ -66,6 +66,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.InitDB()
         L = ns.L
         ns.Orders.Prune()
+        ns.Data.PruneDefs()
         ns.Comm.Init()
         ns.Sync.Init()
         ns.Sync.OnChange(onSync)

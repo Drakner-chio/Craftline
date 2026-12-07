@@ -5,6 +5,7 @@ local _, ns = ...
 -- known recipe and every crafted item:
 --
 --   CraftlineDB.items[itemID] = { n = name, i = iconFileID, ah = copper|nil, v = copper|nil, t = unix time }
+--   (prices in whole copper, rounded, at least 1)
 --   CraftlineDB.locale = GetLocale()   -- names are in the client's language
 --
 -- t = when a price was last read from Auctionator. If Auctionator has no price
@@ -16,10 +17,12 @@ ns.Snapshot = Snap
 local EVERY = 600   -- at most every 10 minutes when the shop opens
 local last = nil
 
--- every item id worth a snapshot: mats of all known recipes, crafted items
+-- every item id worth a snapshot: mats of all recipes a known character can
+-- craft, and the items they make
 function Snap.ItemIds()
     local ids = {}
-    for _, def in pairs(ns.db.recipes or {}) do
+    for key in pairs(ns.Data.AllKeys()) do
+        local def = ns.db.recipes[key] or {}
         if def.item then ids[def.item] = true end
         for _, r in ipairs(def.reagents or {}) do
             if r[1] then ids[r[1]] = true end
@@ -37,7 +40,9 @@ function Snap.UpdateItem(id, now)
     if name then e.n = name end
     local icon = ns.ItemInstant(id)
     if type(icon) == "number" then e.i = icon end
-    local ah, v = ns.Price.Auction(id), ns.Price.Vendor(id)
+    -- whole copper (vendor prices can come as a share of a stack, e.g. 4.6)
+    local function copper(x) return x and math.max(1, math.floor(x + 0.5)) or nil end
+    local ah, v = copper(ns.Price.Auction(id)), copper(ns.Price.Vendor(id))
     if ah then e.ah = ah end
     if v then e.v = v end
     if ah or v then e.t = now end

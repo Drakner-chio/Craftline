@@ -226,6 +226,20 @@ function D.AllKeys()
     return set
 end
 
+-- Forgets recipe definitions nobody needs any more: no character can craft
+-- them and no order or cart line points at them (e.g. the "e<recipeID>" keys
+-- 0.1/0.2-beta2 stored before items were read correctly). Returns the count.
+function D.PruneDefs()
+    local used = D.AllKeys()
+    for _, o in pairs(ns.db.orders or {}) do if o.key then used[o.key] = true end end
+    for _, it in ipairs(ns.db.cart or {}) do if it.key then used[it.key] = true end end
+    local n = 0
+    for key in pairs(ns.db.recipes) do
+        if not used[key] then ns.db.recipes[key] = nil; n = n + 1 end
+    end
+    return n
+end
+
 function D.RecipeCount(full)
     local c = ns.db.chars[full]
     local n = 0

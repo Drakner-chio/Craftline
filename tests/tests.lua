@@ -633,6 +633,10 @@ test("price snapshot for foreverline.de: items, locale, keep old prices", functi
     end
     eq(items[2592].n, "Wollstoff"); eq(items[2592].i, 132911); eq(items[2592].ah, 120); eq(items[2592].t, 1700000100)
     eq(items[2321].v, 10); eq(items[2321].ah, nil)
+    -- vendor share of a stack: whole copper
+    STUB.vendor[2320] = 4.6
+    as(c, c.ns.Snapshot.UpdateItem, 2320, 1)
+    eq(items[2320].v, 5)
     eq(items[4306].t, nil, "no price, no time")
     -- Auctionator has no price now: old value stays, time stays
     STUB.prices[2592] = nil
@@ -662,6 +666,24 @@ test("price snapshot for foreverline.de: items, locale, keep old prices", functi
     -- never sent to the group
     local sync = io.open(ROOT .. "/Sync.lua"):read("*a")
     assert(not sync:find("db%.items"), "Sync.lua sends CraftlineDB.items")
+end)
+
+test("old recipe definitions nobody uses are forgotten", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    -- a leftover from 0.2.0-beta2 and one an order still points at
+    c.db.recipes.e3915 = { spell = 3915, made = 1, prof = "tailoring", reagents = { { 2592, 3 } } }
+    c.db.recipes.e2546 = { spell = 2546, made = 1, prof = "cooking", reagents = { { 2677, 1 } } }
+    c.db.orders.x1 = { id = "x1", key = "e2546", buyer = "a", status = "done" }
+    eq(as(c, c.ns.Data.PruneDefs), 1)
+    eq(c.db.recipes.e3915, nil)
+    assert(c.db.recipes.e2546, "order's recipe removed")
+    assert(c.db.recipes.i4245, "known recipe removed")
+    -- the snapshot takes only recipes someone can craft
+    c.db.recipes.e9999 = { spell = 9999, made = 1, prof = "cooking", reagents = { { 77777, 1 } } }
+    local ids = c.ns.Snapshot.ItemIds()
+    eq(ids[77777], nil); eq(ids[2592], true)
 end)
 
 test("the window: every tab, the product window and an order", function()

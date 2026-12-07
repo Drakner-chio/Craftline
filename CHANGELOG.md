@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta7 – 2026-12-07
+
+- Alte Rezeptdefinitionen aus 0.1/0.2-beta2 (Schlüssel `e<Rezept-ID>`, auf die kein Charakter mehr verweist) werden beim Laden entfernt – macht `Craftline.lua` deutlich kleiner
+- Preis-Schnappschuss: nur noch Mats und Gegenstände von Rezepten, die ein bekannter Charakter kann; Preise in ganzen Kupfer (Händlerpreise kamen teils mit Nachkomma)
+
 ## 0.2.0-beta6 – 2026-12-07
 
 - **Preis-Schnappschuss für foreverline.de:** Craftline speichert für alle Mats aller bekannten Rezepte und alle hergestellten Gegenstände Name, Icon, Auktions- und Händlerpreis und den Zeitpunkt des Preises in `CraftlineDB.items` (Format `[itemID] = { n, i, ah, v, t }`), dazu die Client-Sprache in `CraftlineDB.locale`. Aktualisiert beim Öffnen des Shops (höchstens alle 10 Minuten) und beim Ausloggen; hat Auctionator gerade keinen Preis, bleibt der alte. Nur lokal, wird nicht mit der Gruppe geteilt.
