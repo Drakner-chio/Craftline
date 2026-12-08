@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-beta8 – 2026-12-08
+
+- Preis-Schnappschuss für foreverline.de um Gegenstands-Details erweitert: Seltenheit (`q`), Gegenstandsstufe (`lvl`), benötigte Stufe (`req`), Klasse und Unterklasse (`cls`, `sub`) und bei Ausrüstung der Platz (`slot`, z. B. `INVTYPE_CHEST`). Damit kann die Shop-Seite nach Seltenheit filtern und Waffen, Rüstung und Taschen einsortieren. Die bisherigen Felder bleiben unverändert.
+
 ## 0.2.0-beta7 – 2026-12-07
 
 - Alte Rezeptdefinitionen aus 0.1/0.2-beta2 (Schlüssel `e<Rezept-ID>`, auf die kein Charakter mehr verweist) werden beim Laden entfernt – macht `Craftline.lua` deutlich kleiner

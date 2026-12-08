@@ -655,10 +655,19 @@ test("price snapshot for foreverline.de: items, locale, keep old prices", functi
     STUB.clock = 1700020700
     eq(as(c, c.ns.Snapshot.Update, false), true)
     eq(items[2592].ah, 160)
-    -- a name that arrives later
-    STUB.items[4306] = { name = "Seidenstoff" }
+    -- details for the web shop: quality, levels, class, slot
+    STUB.items[2997] = { name = "Bolzen Wollstoff", quality = 1, ilvl = 15, minLevel = 0, classID = 7, subclassID = 5 }
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", quality = 2, ilvl = 25, minLevel = 20, classID = 4, subclassID = 1, equipLoc = "INVTYPE_CHEST" }
+    as(c, c.ns.Snapshot.UpdateItem, 4245, 1)
+    as(c, c.ns.Snapshot.UpdateItem, 2997, 1)
+    eq(items[4245].q, 2); eq(items[4245].lvl, 25); eq(items[4245].req, 20)
+    eq(items[4245].cls, 4); eq(items[4245].sub, 1); eq(items[4245].slot, "INVTYPE_CHEST")
+    eq(items[2997].q, 1); eq(items[2997].req, 0); eq(items[2997].cls, 7); eq(items[2997].slot, nil, "no slot for mats")
+    -- a name and details that arrive later
+    eq(items[4306].q, nil)
+    STUB.items[4306] = { name = "Seidenstoff", quality = 1, ilvl = 20, classID = 7, subclassID = 5 }
     fire(c, "GET_ITEM_INFO_RECEIVED", 4306, true)
-    eq(items[4306].n, "Seidenstoff")
+    eq(items[4306].n, "Seidenstoff"); eq(items[4306].q, 1); eq(items[4306].lvl, 20)
     -- logout writes a fresh snapshot
     STUB.prices[2592] = 170
     fire(c, "PLAYER_LOGOUT")

@@ -4,8 +4,11 @@ local _, ns = ...
 -- Craftline.lua from SavedVariables; this file keeps, for every mat of every
 -- known recipe and every crafted item:
 --
---   CraftlineDB.items[itemID] = { n = name, i = iconFileID, ah = copper|nil, v = copper|nil, t = unix time }
---   (prices in whole copper, rounded, at least 1)
+--   CraftlineDB.items[itemID] = { n = name, i = iconFileID, ah = copper|nil, v = copper|nil, t = unix time,
+--                                 q = quality 0-7, lvl = item level, req = required level,
+--                                 cls = item class id, sub = subclass id, slot = "INVTYPE_…" }
+--   (prices in whole copper, rounded, at least 1; q … slot optional, missing
+--   when the game does not know them yet; slot only for equipment)
 --   CraftlineDB.locale = GetLocale()   -- names are in the client's language
 --
 -- t = when a price was last read from Auctionator. If Auctionator has no price
@@ -31,15 +34,28 @@ function Snap.ItemIds()
     return ids
 end
 
+-- name, icon, quality, levels, class and slot – whatever the game knows now
+local function details(e, id)
+    local name, quality, ilvl, req = ns.ItemInfo(id)
+    if name then e.n = name end
+    if quality and quality >= 0 and quality <= 7 then e.q = quality end
+    if ilvl and ilvl > 0 then e.lvl = ilvl end
+    if req and req >= 0 then e.req = req end
+    local icon, cls, sub, slot = ns.ItemInstant(id)
+    if type(icon) == "number" then e.i = icon end
+    if cls then e.cls = cls end
+    if sub then e.sub = sub end
+    if slot and slot:find("^INVTYPE_") and slot ~= "INVTYPE_NON_EQUIP_IGNORE" and slot ~= "INVTYPE_NON_EQUIP" then
+        e.slot = slot
+    end
+end
+
 -- updates one item; returns the entry
 function Snap.UpdateItem(id, now)
     local items = ns.db.items
     local e = items[id] or {}
     items[id] = e
-    local name = ns.ItemInfo(id)
-    if name then e.n = name end
-    local icon = ns.ItemInstant(id)
-    if type(icon) == "number" then e.i = icon end
+    details(e, id)
     -- whole copper (vendor prices can come as a share of a stack, e.g. 4.6)
     local function copper(x) return x and math.max(1, math.floor(x + 0.5)) or nil end
     local ah, v = copper(ns.Price.Auction(id)), copper(ns.Price.Vendor(id))
@@ -62,12 +78,11 @@ function Snap.Update(force)
     return true
 end
 
--- a name the game delivered later (GET_ITEM_INFO_RECEIVED)
+-- name and details the game delivered later (GET_ITEM_INFO_RECEIVED)
 function Snap.FillName(id)
     local e = ns.db and ns.db.items and ns.db.items[id]
-    if not e or e.n then return end
-    local name = ns.ItemInfo(id)
-    if name then e.n = name end
+    if not e or (e.n and e.q) then return end
+    details(e, id)
 end
 
 function Snap._Reset() last = nil end
