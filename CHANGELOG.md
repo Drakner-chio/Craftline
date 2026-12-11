@@ -2,86 +2,86 @@
 
 ## 0.2.0-beta8 – 2026-12-08
 
-- Preis-Schnappschuss für foreverline.de um Gegenstands-Details erweitert: Seltenheit (`q`), Gegenstandsstufe (`lvl`), benötigte Stufe (`req`), Klasse und Unterklasse (`cls`, `sub`) und bei Ausrüstung der Platz (`slot`, z. B. `INVTYPE_CHEST`). Damit kann die Shop-Seite nach Seltenheit filtern und Waffen, Rüstung und Taschen einsortieren. Die bisherigen Felder bleiben unverändert.
+- The price snapshot for foreverline.de now carries item details: quality (`q`), item level (`lvl`), required level (`req`), class and subclass (`cls`, `sub`) and, for gear, the slot (`slot`, e.g. `INVTYPE_CHEST`). The shop page can then filter by quality and sort weapons, armor and bags. The existing fields are unchanged.
 
 ## 0.2.0-beta7 – 2026-12-07
 
-- Alte Rezeptdefinitionen aus 0.1/0.2-beta2 (Schlüssel `e<Rezept-ID>`, auf die kein Charakter mehr verweist) werden beim Laden entfernt – macht `Craftline.lua` deutlich kleiner
-- Preis-Schnappschuss: nur noch Mats und Gegenstände von Rezepten, die ein bekannter Charakter kann; Preise in ganzen Kupfer (Händlerpreise kamen teils mit Nachkomma)
+- Old recipe definitions from 0.1/0.2-beta2 (keys `e<recipe ID>` that no character refers to any more) are removed on load, which makes `Craftline.lua` a lot smaller
+- Price snapshot: only mats and items of recipes a known character can craft; prices in whole copper (vendor prices sometimes had decimals)
 
 ## 0.2.0-beta6 – 2026-12-07
 
-- **Preis-Schnappschuss für foreverline.de:** Craftline speichert für alle Mats aller bekannten Rezepte und alle hergestellten Gegenstände Name, Icon, Auktions- und Händlerpreis und den Zeitpunkt des Preises in `CraftlineDB.items` (Format `[itemID] = { n, i, ah, v, t }`), dazu die Client-Sprache in `CraftlineDB.locale`. Aktualisiert beim Öffnen des Shops (höchstens alle 10 Minuten) und beim Ausloggen; hat Auctionator gerade keinen Preis, bleibt der alte. Nur lokal, wird nicht mit der Gruppe geteilt.
+- **Price snapshot for foreverline.de:** for all mats of all known recipes and every crafted item, Craftline stores name, icon, auction and vendor price and the time of the price in `CraftlineDB.items` (format `[itemID] = { n, i, ah, v, t }`), plus the client language in `CraftlineDB.locale`. Updated when the shop opens (at most every 10 minutes) and on logout; if Auctionator has no price at the moment, the old one stays. Local only, never shared with the group.
 
 ## 0.2.0-beta5 – 2026-12-06
 
-- **Neue Produktbilder:** kein helles Bildfeld mehr. Das Icon steht in Originalgröße auf der Karte, mit weichem Lichtschein und dünnem Rahmen in der Seltenheitsfarbe (Verbreitet und Schlecht in ruhigem Grau). Produktseite und „Kunden bestellten auch“ genauso.
+- **New product images:** no more bright image box. The icon sits on the card at its original size, with a soft glow and a thin border in its quality color (Common and Poor in a quiet gray). Same on the product page and in "Customers also ordered".
 
 ## 0.2.0-beta4 – 2026-12-06
 
-Neue Filter in der Seitenleiste (scrollt mit dem Mausrad):
-- **Seltenheit** (mehrere wählbar, Namen und Farben aus dem Spiel)
-- **Benötigte Stufe** von–bis, dazu „Bis meine Stufe“
-- **Typ** passend zur Ansicht, z. B. Stoff/Leder/Kette/Platte oder Waffenarten
-- **Mat-Kosten bis** (z. B. „5g“)
-- **Mats in den Taschen**: nur, wofür du alle Mats hast (Taschen und Bank)
-- **Filter zurücksetzen** (Kategorie und Suche bleiben)
-- **Crafter**: nur was ein bestimmter Spieler herstellen kann (mit Anzahl, • = gerade in der Gruppe)
-- **Platz**: Kopf, Schultern, Brust (Roben zählen dazu), Hände … in Körper-Reihenfolge
-- **Kann ich tragen**: Waffen- und Rüstungsarten deiner Klasse (Kette/Platte ab Stufe 40) und Gegenstände bis zu deiner Stufe
-- Kann ein Spieler etwas mit Main und Twink herstellen, steht er nur einmal da (mit dem Charakter, auf dem er gerade spielt) – vorher doppelt und „+1“ auf der Karte
+New filters in the sidebar (scrolls with the mouse wheel):
+- **Quality** (several at once, names and colors from the game)
+- **Required level** from–to, plus "Up to my level"
+- **Type** to match the view, e.g. cloth/leather/mail/plate or weapon types
+- **Mat cost up to** (e.g. "5g")
+- **Mats in bags**: only what you have all the mats for (bags and bank)
+- **Reset filters** (category and search stay)
+- **Crafter**: only what one player can craft (with count; • = in the group right now)
+- **Slot**: head, shoulders, chest (robes included), hands … in body order
+- **Can I wear it**: weapon and armor types of your class (mail/plate from level 40) and items up to your level
+- A player who can craft something on main and alt is listed once (with the character they are playing right now) – before, they showed twice and "+1" on the card
 
 ## 0.2.0-beta3 – 2026-12-05
 
-- Größere Bilder: Karten 84 statt 56 Pixel, Produktfenster 168 statt 110
-- Kopfleiste: Untertitel unter dem Logo überschneidet das Suchfeld nicht mehr
-- **ESC:** schließt zuerst die Produktseite, beim nächsten Mal den Shop
-- **Shift + Linksklick** auf einen Gegenstand oder ein Rezept (Berufsfenster, Taschen …) setzt bei offenem Shop den Namen in die Shop-Suche
-- Mats im Produktfenster: eigene Anzahl direkt hinter dem Namen, Preis in eigener Spalte (überlappte vorher)
+- Bigger images: cards 84 instead of 56 pixels, product window 168 instead of 110
+- Header: the subtitle under the logo no longer overlaps the search box
+- **ESC:** closes the product page first, the shop the next time
+- **Shift + left click** on an item or recipe (profession window, bags …) puts its name into the shop search while the shop is open
+- Mats in the product window: your own count right after the name, price in its own column (they overlapped before)
 
 ## 0.2.0-beta2 – 2026-12-05
 
-- **Bilder und Namen der Gegenstände:** Craftline las im modernen Client das falsche Feld (`productItemID` statt `outputItemID`) und hielt jedes Rezept für eine Verzauberung ohne Gegenstand – deshalb Rezeptsymbole (blaues Siegel, „W“) und Rezeptnamen wie „Bronze verhütten“ statt Bild und Name des Gegenstands. Jetzt mit Item-Bild, Item-Name und richtiger Kategorie. Beim nächsten Öffnen des Berufsfensters werden die alten Einträge ersetzt.
-- „Kannst du selbst herstellen“ ohne Namen, wenn es der aktuelle Charakter ist
-- Mouseover in Kategorieleiste und Kopfleiste verdeckt den Text nicht mehr
-- **Besser lesbar:** Craftlines Fenster sind jetzt immer deckend (vorher übernahmen sie die Transparenz von EllesmereUI/ElvUI); Gold- und Blau-Buttons mit klarer dunkler Schrift ohne Umrandung
-- Fenster liegen jetzt über Aktionsleisten, Wegpunkten und Einheitenfenstern (Ebene HIGH, Produktfenster darüber, Rezension ganz oben); ein Klick holt ein Fenster nach vorn
-- Häkchen bei den Filtern und das Minus beim Produkt als Spielgrafik bzw. normales Zeichen (WoWs Schrift kannte die Zeichen nicht und zeigte „?“)
+- **Item images and names:** in the modern client Craftline read the wrong field (`productItemID` instead of `outputItemID`) and took every recipe for an enchant without an item – hence recipe icons (blue seal, "W") and recipe names like "Smelt Bronze" instead of the item's image and name. Now with item image, item name and the right category. The old entries are replaced the next time you open the profession window.
+- "You can craft this yourself" without a name when it is the current character
+- Mouseover in the category bar and header no longer covers the text
+- **Easier to read:** Craftline's windows are always opaque now (before, they took over EllesmereUI's/ElvUI's transparency); gold and blue buttons with clear dark text and no outline
+- Windows now sit above action bars, waypoints and unit frames (strata HIGH, product window above, review on top); a click brings a window to the front
+- Filter check marks and the product's minus are a game texture or a plain character now (WoW's font lacked the characters and showed "?")
 
 ## 0.2.0 – 2026-12-05
 
-Neuer Look im Stil eines Online-Shops (eigene Farben, keine fremden Marken).
+New look in the style of an online shop (its own colors, no other brands).
 
-- **Kopfleiste** mit Logo, großem Suchfeld, „Hallo, <Name> – Meine Bestellungen“, Aufträge, Crafter und **Warenkorb** mit Anzahl
-- **Kategorieleiste** unter der Kopfleiste
-- **Produktkarten** mit hellem Bildfeld, Sternen, Preis, Lieferzeile und „Bestseller“-Band
-- **Filter** links: Berufe, Kundenbewertung (4 Sterne & mehr), Verfügbarkeit (Nur Express, Nur meine); Ergebniszeile „1–8 von N Ergebnissen für …“; Sortierung nach Bestseller, Bewertung, Mat-Kosten, Name
-- **Produktseite** mit großem Bild, Bewertung, Bestseller-Rang, Crafter-Auswahl, Mats und **Kaufbox** (Preis, Lieferung, Menge, Mats-Modus, Trinkgeld, Notiz, „In den Warenkorb“, „Jetzt bestellen“)
-- **„Kunden, die das bestellt haben, bestellten auch“**
-- **Warenkorb** mit Zwischensumme und „Zur Kasse gehen“ (macht aus jeder Zeile eine Bestellung)
-- **Lieferstatus-Leiste** bei Meine Bestellungen: Bestellt → Angenommen → Hergestellt → Erhalten
-- „Prime“ heißt jetzt **Express** (Crafter ist gerade in deiner Gruppe)
+- **Header** with logo, big search box, "Hello, <name> – My orders", Jobs, Crafters and **cart** with count
+- **Category bar** under the header
+- **Product cards** with a bright image box, stars, price, delivery line and "Bestseller" ribbon
+- **Filters** on the left: professions, customer rating (4 stars & up), availability (Express only, Mine only); results line "1–8 of N results for …"; sort by bestseller, rating, mat cost, name
+- **Product page** with big image, rating, bestseller rank, crafter choice, mats and **buy box** (price, delivery, quantity, mats mode, tip, note, "Add to cart", "Order now")
+- **"Customers who ordered this also ordered"**
+- **Cart** with subtotal and "Proceed to checkout" (turns every line into an order)
+- **Delivery status bar** in My orders: Ordered → Accepted → Crafted → Received
+- "Prime" is now called **Express** (the crafter is in your group right now)
 
 ## 0.1.0-beta2 – 2026-12-05
 
-- **Fehler behoben:** `Attempt to register unknown event "TRADE_SKILL_UPDATE"`. WoW Forever nutzt das moderne Berufsfenster; der Fehler brach die Anmeldung der Ereignisse ab, dadurch liefen weder Scan noch Gruppen-Abgleich. Craftline meldet jetzt nur Ereignisse an, die der Client kennt.
-- **Berufe lesen im modernen Client** über `C_TradeSkillUI` (gelernte Rezepte, Mats, Verzauberungen ohne Gegenstand). Fremde (verlinkte), Gilden- und NPC-Berufsfenster werden nicht gelesen.
-- Gegenstände, Zauber und Taschenanzahl über `C_Item`/`C_Spell` (mit Rückfall auf die alten Funktionen)
-- **Neu: „Nur meine“** im Shop – nur was deine eigenen Charaktere (inkl. Twinks) herstellen können
-- Im Produktfenster steht, wenn du es selbst herstellen kannst
-- Der Shop funktioniert auch ohne Gruppe mit allem, was Craftline sich gemerkt hat; Bestellungen ohne Gruppe werden beim nächsten Gruppen-Abgleich verschickt
-- Neuer Beruf: Inschriftenkunde
+- **Fixed:** `Attempt to register unknown event "TRADE_SKILL_UPDATE"`. WoW Forever uses the modern profession window; the error stopped the event registration, so neither the scan nor the group sync ran. Craftline now only registers events the client knows.
+- **Reading professions in the modern client** via `C_TradeSkillUI` (learned recipes, mats, enchants without an item). Other players' (linked), guild and NPC profession windows are not read.
+- Items, spells and bag counts via `C_Item`/`C_Spell` (falling back to the old functions)
+- **New: "Mine only"** in the shop – only what your own characters (alts included) can craft
+- The product window says when you can craft it yourself
+- The shop also works without a group, with everything Craftline has remembered; orders placed without a group are sent at the next group sync
+- New profession: Inscription
 
 ## 0.1.0 – 2026-12-05
 
-Erste Version.
+First version.
 
-- **Shop** mit allen Rezepten, die die Gruppe zusammen herstellen kann: Icons, Kategorien, Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten
-- **Express:** Crafter, die gerade in der Gruppe sind; Filter „Nur Express“
-- **Produktseite:** Crafter wählen (oder „irgendwer“ = Wunschliste), Mats mit Auctionator-Preisen und Taschen-Check, „Ich bringe die Mats“ oder „Crafter kauft die Mats“, Menge, Trinkgeld, Notiz
-- **Meine Bestellungen:** Status, stornieren, Erhalt bestätigen, Sterne und Rezension
-- **Aufträge (Verkäuferseite):** annehmen, ablehnen, Mats erhalten, hergestellt, übergeben; fehlende Mats und Einkaufsliste
-- **Crafter:** alle Spieler mit Charakteren, Berufen und Rezeptanzahl; Twinks werden gemerkt
-- **Abgleich nur in der Gruppe**, mit allen, die gerade dabei sind; Rezepte und Bestellungen bleiben gespeichert
-- Gold und Gegenstände wechseln wie immer über das Handelsfenster
-- Look wie Syncline/Sideline/Paceline (EllesmereUI, ElvUI, RestedXP-Theme), Minimap-Button, Addon-Menü, Einstellungsseite
+- **Shop** with every recipe the group can craft together: icons, categories, professions, search, sort by name, bestseller or mat cost
+- **Express:** crafters who are in the group right now; filter "Express only"
+- **Product page:** pick a crafter (or "anyone" = wish list), mats with Auctionator prices and a bag check, "I bring the mats" or "Crafter buys the mats", quantity, tip, note
+- **My orders:** status, cancel, confirm receipt, stars and review
+- **Jobs (seller side):** accept, decline, mats received, crafted, handed over; missing mats and shopping list
+- **Crafters:** every player with characters, professions and recipe count; alts are remembered
+- **Sync only in the group**, with everyone who is there right now; recipes and orders stay saved
+- Gold and items change hands through the trade window as always
+- Same look as Syncline/Sideline/Paceline (EllesmereUI, ElvUI, RestedXP theme), minimap button, addon compartment entry, settings page
