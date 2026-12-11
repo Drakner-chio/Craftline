@@ -547,7 +547,7 @@ end
 local function statusLine()
     local L, C = ns.L, ns.Theme.C
     local parts = {}
-    if not ns.Price.Available() then parts[#parts + 1] = UI.Colored(L.NO_AUCTIONATOR, C.warn) end
+    if not ns.Price.Available() then parts[#parts + 1] = UI.Colored(L.NO_PRICE_ADDON_STATUS, C.warn) end
     if not ns.Comm.Channel() then
         parts[#parts + 1] = L.STATUS_SOLO
     else

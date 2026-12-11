@@ -11,8 +11,9 @@ local _, ns = ...
 --   when the game does not know them yet; slot only for equipment)
 --   CraftlineDB.locale = GetLocale()   -- names are in the client's language
 --
--- t = when a price was last read from Auctionator. If Auctionator has no price
--- right now, the old value stays. Local only: never sent to the group.
+-- t = when a price was last read (from the auction addon – Auctionator, TSM,
+-- Auctioneer … – or a vendor price). If no source has a price right now, the
+-- old value stays. Local only: never sent to the group.
 -- The short keys (n i ah v t) are what the uploader expects – keep them.
 local Snap = {}
 ns.Snapshot = Snap

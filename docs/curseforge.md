@@ -34,7 +34,7 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 - Big picture, rating, bestseller rank, which of your own characters can craft it
 - **Pick a crafter** – with stars and Express – or send a **wish to anyone** who can craft it
-- **Mats** with **Auctionator** prices and how many you already have
+- **Mats** with auction prices and how many you already have
 - **Buy box**: *I bring the mats* or *crafter buys the mats*, quantity, tip, a note for the crafter
 - **Add to cart** or **order now**
 - *Customers who ordered this also ordered …*
@@ -77,6 +77,6 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 `/craftline` or `/crl` – shop · `/crl <text>` – search · `/crl orders` · `/crl sales` · `/crl crafters` · `/crl sync` · `/crl options` · `/crl version`
 
-Requires **Auctionator** (for prices).
+Prices come from the auction addon you already use: **Auctionator**, **TradeSkillMaster**, **Auctioneer**, **AHAtlas** or **Hammerprice** (pick which one goes first in the settings). None installed? Craftline still remembers vendor prices for mats whenever you open a merchant.
 
 Open source (MIT): [GitHub](https://github.com/Drakner-chio/Craftline)

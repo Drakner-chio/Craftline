@@ -677,6 +677,91 @@ test("price snapshot for foreverline.de: items, locale, keep old prices", functi
     assert(not sync:find("db%.items"), "Sync.lua sends CraftlineDB.items")
 end)
 
+test("prices from other auction addons, no Auctionator needed", function()
+    reset()
+    local tsmPrices = { [2592] = 300, [2321] = 40 }
+    local tsmVendor = { [2320] = 9 }
+    local env = {
+        Auctionator = false,
+        TSM_API = { GetCustomPriceValue = function(src, item)
+            local id = tonumber(item:match("^i:(%d+)$"))
+            if src == "DBMinBuyout" then return tsmPrices[id] end
+            if src == "VendorBuy" then return tsmVendor[id] end
+            if src == "DBMarket" then return id == 4306 and 777 or nil end
+            error("bad price source")
+        end },
+        AHAtlas_GetPrice = function(id) return ({ [2592] = 250, [2604] = 55 })[id] end,
+        Hammerprice = { GetPrice = function(id) return id == 2996 and 1234 or nil end },
+        AucAdvanced = { API = { GetMarketValue = function(link) return link:find("item:2997") and 999 or nil end } },
+    }
+    local c = client("Drakner", nil, nil, env)
+    scanTailoring(c)
+    local P = c.ns.Price
+    eq(P.Available(), true)
+    local names = {}
+    for _, s in ipairs(P.Loaded()) do names[#names + 1] = s.key end
+    eq(table.concat(names, ","), "tsm,auctioneer,ahatlas,hammerprice")
+    -- automatic: first source with a price
+    local v, from = P.Auction(2592)
+    eq(v, 300); eq(from, "TradeSkillMaster")
+    eq(P.Auction(4306), 777, "TSM market value as fallback")
+    eq(P.Auction(2604), 55, "AHAtlas fills a gap")
+    eq(P.Auction(2996), 1234, "Hammerprice")
+    eq(P.Auction(2997), 999, "Auctioneer")
+    eq(P.Auction(4245), nil)
+    -- a chosen source is asked first
+    c.db.priceSource = "ahatlas"
+    eq(P.Auction(2592), 250)
+    eq(P.Auction(2321), 40, "the others still fill in")
+    c.db.priceSource = "auctionator"   -- not loaded: automatic order
+    eq(P.Auction(2592), 300)
+    -- vendor price from TSM
+    eq(P.Vendor(2320), 9)
+    -- the snapshot works without Auctionator
+    STUB.clock = 1700000100
+    as(c, c.ns.Snapshot.Update, true)
+    eq(c.db.items[2592].ah, 300); eq(c.db.items[2320].v, 9)
+end)
+
+test("vendor prices seen at a merchant, without any auction addon", function()
+    reset()
+    local merchant = {
+        { id = 2320, price = 10, stack = 1 },          -- Grober Faden
+        { id = 2604, price = 50, stack = 1 },          -- Roter Farbstoff
+        { id = 2321, price = 115, stack = 5 },         -- a stack of five
+        { id = 4306, price = 1, stack = 1, ext = true }, -- costs a token: ignored
+        { id = 6948, price = 1, stack = 1 },           -- no recipe needs it: ignored
+    }
+    local c = client("Drakner", nil, nil, {
+        Auctionator = false,
+        GetMerchantNumItems = function() return #merchant end,
+        GetMerchantItemID = function(i) return merchant[i].id end,
+        GetMerchantItemInfo = function(i)
+            local m = merchant[i]
+            return "x", 134400, m.price, m.stack, -1, true, true, m.ext or false
+        end,
+    })
+    scanTailoring(c)
+    eq(c.ns.Price.Available(), false)
+    eq(c.ns.Price.Item(2320), nil)
+    fire(c, "MERCHANT_SHOW")
+    eq(c.db.vendorBuy[2320], 10); eq(c.db.vendorBuy[2321], 23)
+    eq(c.db.vendorBuy[4306], nil, "token price"); eq(c.db.vendorBuy[6948], nil, "not a mat")
+    eq(c.ns.Price.Item(2604), 50)
+    local cost, complete = c.ns.Price.Mats({ reagents = { { 2320, 2 }, { 2604, 1 } } }, 1)
+    eq(cost, 70); eq(complete, true)
+    -- the modern merchant API
+    local c2 = client("Drakner", nil, nil, {
+        Auctionator = false,
+        GetMerchantNumItems = function() return 1 end,
+        GetMerchantItemID = function() return 2320 end,
+        C_MerchantFrame = { GetItemInfo = function() return { price = 12, stackCount = 1, hasExtendedCost = false } end },
+    })
+    scanTailoring(c2)
+    fire(c2, "MERCHANT_UPDATE")
+    eq(c2.db.vendorBuy[2320], 12)
+end)
+
 test("old recipe definitions nobody uses are forgotten", function()
     reset()
     local c = client("Drakner")

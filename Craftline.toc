@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: |cff4fc3f7Craftline|r
-## Notes: A shop for your group's professions: every recipe your group can craft, with icons, categories, Auctionator prices, orders and a seller page. Remembers your alts' recipes too.
-## Notes-deDE: Ein Shop für die Berufe eurer Gruppe: alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien, Auctionator-Preisen, Bestellungen und Verkäuferseite. Merkt sich auch die Rezepte eurer Twinks.
+## Notes: A shop for your group's professions: every recipe your group can craft, with icons, categories, auction prices, orders and a seller page. Remembers your alts' recipes too.
+## Notes-deDE: Ein Shop für die Berufe eurer Gruppe: alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien, Auktionspreisen, Bestellungen und Verkäuferseite. Merkt sich auch die Rezepte eurer Twinks.
 ## Author: Drakner-chio
 ## Version: @project-version@
-## Dependencies: Auctionator
+## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, AHAtlas, Hammerprice
 ## IconTexture: Interface\AddOns\Craftline\media\Logo
 ## SavedVariables: CraftlineDB
 ## AddonCompartmentFunc: Craftline_OnCompartmentClick

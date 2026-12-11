@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta9 – 2026-12-11
+
+- **Auctionator is no longer required.** Prices now come from whichever auction addon you have: Auctionator, TradeSkillMaster, Auctioneer, AHAtlas or Hammerprice. Each one is read through its own public API.
+- New setting **Price source** (Esc → Options → AddOns → Craftline): pick which addon is asked first. The others fill in items it has no price for. Default: automatic.
+- Vendor prices for mats (thread, dyes, flux …) are remembered whenever you open a merchant, so mat costs work even without any auction addon. TSM's vendor price is used too.
+- `/crl version` lists the price addons found.
+
 ## 0.2.0-beta8 – 2026-12-08
 
 - The price snapshot for foreverline.de now carries item details: quality (`q`), item level (`lvl`), required level (`req`), class and subclass (`cls`, `sub`) and, for gear, the slot (`slot`, e.g. `INVTYPE_CHEST`). The shop page can then filter by quality and sort weapons, armor and bags. The existing fields are unchanged.

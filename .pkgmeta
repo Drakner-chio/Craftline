@@ -5,8 +5,12 @@ manual-changelog:
   markup-type: markdown
 
 # CurseForge relations (project slugs). No comments behind the slugs.
-required-dependencies:
+optional-dependencies:
   - auctionator
+  - tradeskill-master
+  - auctioneer-crusade-forever
+  - ahatlas
+  - hammerprice
 
 ignore:
   - README.md

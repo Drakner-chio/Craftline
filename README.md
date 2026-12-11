@@ -1,10 +1,10 @@
 # Craftline
 
-WoW-Forever-Addon: ein **Shop für die Berufe eurer Gruppe**. Alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien und Suche, dazu Bestellungen, Mat-Preise aus **Auctionator** und eine Seite für Crafter. Craftline merkt sich die Rezepte jedes Charakters, auch der **Twinks**, und gleicht alles mit den Spielern ab, die gerade mit dir in der Gruppe sind.
+WoW-Forever-Addon: ein **Shop für die Berufe eurer Gruppe**. Alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien und Suche, dazu Bestellungen, Mat-Preise aus deinem **Auktionshaus-Addon** und eine Seite für Crafter. Craftline merkt sich die Rezepte jedes Charakters, auch der **Twinks**, und gleicht alles mit den Spielern ab, die gerade mit dir in der Gruppe sind.
 
 Sieht aus wie Syncline, Sideline und Paceline und übernimmt den Look von **EllesmereUI**, **ElvUI** oder dem **RestedXP-Theme**. Minimap-Button, Eintrag im Addon-Menü der Minimap und eine Einstellungsseite (*Optionen → AddOns → Craftline*).
 
-Benötigt: **Auctionator** (für die Preise).
+Preise kommen aus einem dieser Addons, falls installiert: **Auctionator**, **TradeSkillMaster**, **Auctioneer**, **AHAtlas** oder **Hammerprice** (Reihenfolge in den Einstellungen wählbar). Ohne Auktionshaus-Addon merkt sich Craftline zumindest die Händlerpreise der Mats, sobald du einen Händler öffnest.
 
 ## So geht's
 
@@ -16,7 +16,7 @@ Benötigt: **Auctionator** (für die Preise).
 
 **Shop** – Karten mit Icon, Name, Crafter und Mat-Kosten. Kategorien (Waffen, Rüstung, Verbrauchbares, Verzauberungen, Taschen, Handwerkswaren …), Berufe, Suche, Sortierung nach Name, Bestseller oder Mat-Kosten. **Express** = der Crafter ist gerade in der Gruppe.
 
-**Produktseite** – Crafter wählen (mit Sternen) oder „irgendwer, der es kann“ als Wunsch an alle. Mats mit Auctionator-Preis (oder Händlerpreis, wenn günstiger) und was du davon schon hast. Wähle **„Ich bringe die Mats“** oder **„Crafter kauft die Mats“**, Menge, Trinkgeld und eine Notiz.
+**Produktseite** – Crafter wählen (mit Sternen) oder „irgendwer, der es kann“ als Wunsch an alle. Mats mit Auktionspreis (oder Händlerpreis, wenn günstiger) und was du davon schon hast. Wähle **„Ich bringe die Mats“** oder **„Crafter kauft die Mats“**, Menge, Trinkgeld und eine Notiz.
 
 **Meine Bestellungen** – Status jeder Bestellung (bestellt → angenommen → hergestellt → erhalten), stornieren, Erhalt bestätigen, 1–5 Sterne und eine kurze Rezension.
 

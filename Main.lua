@@ -80,7 +80,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- TRADE_SKILL_UPDATE and CRAFT_*; only known events get registered
         ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",
             "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
-            "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE" })
+            "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
+            "MERCHANT_SHOW", "MERCHANT_UPDATE" })
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
@@ -101,6 +102,9 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
     elseif event == "GROUP_ROSTER_UPDATE" then
         ns.Sync.Roster()
         ns.UI.RenderSoon()
+    elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
+        -- vendor prices for mats, also without an auction addon
+        if ns.Price.RecordMerchant() > 0 then ns.UI.RenderSoon() end
     elseif event == "PLAYER_LOGOUT" then
         -- last price snapshot before SavedVariables are written
         ns.Snapshot.Update(true)
@@ -114,7 +118,9 @@ end)
 -- for bug reports
 function ns.PrintVersion()
     local parts = { "Craftline " .. ns.version }
-    parts[#parts + 1] = "Auctionator " .. (ns.AddonVersion("Auctionator") or ("|cff9aa0aa" .. L.NOT_LOADED .. "|r"))
+    local names = {}
+    for _, s in ipairs(ns.Price.Loaded()) do names[#names + 1] = s.name end
+    parts[#parts + 1] = L.PRICES_FROM .. ": " .. (#names > 0 and table.concat(names, ", ") or ("|cff9aa0aa" .. L.NO_PRICE_ADDON .. "|r"))
     ns.Print(table.concat(parts, " · "))
 end
 

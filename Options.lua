@@ -148,6 +148,42 @@ function O.Build(panel)
         ns.UI.Restyle()
     end)
     O.switches = switches
+
+    -- price source: click to go through Automatic and the loaded addons
+    local pname = T.Text(panel, L.OPT_PRICES, 13)
+    pname:SetPoint("TOPLEFT", 16, y)
+    local pnote = T.Text(panel, "", 11, C.muted)
+    pnote:SetPoint("TOPLEFT", 16, y - 17)
+    pnote:SetWidth(470)
+    pnote:SetWordWrap(true)
+    local pb = T.FlatButton(panel, "", 140, 22)
+    pb:SetPoint("TOPLEFT", 424, y + 2)
+    local function choices()
+        local list = { { key = nil, name = L.PRICE_AUTO } }
+        for _, s in ipairs(ns.Price.SOURCES) do
+            if s.ok() then list[#list + 1] = s end
+        end
+        return list
+    end
+    local function refresh()
+        local list, names, current = choices(), {}, nil
+        for i, s in ipairs(list) do
+            if i > 1 then names[#names + 1] = s.name end
+            if s.key == ns.db.priceSource then current = s end
+        end
+        pb:SetText((current or list[1]).name)
+        pnote:SetText(string.format(L.OPT_PRICES_HELP, #names > 0 and table.concat(names, ", ") or L.NO_PRICE_ADDON))
+    end
+    pb:SetScript("OnClick", function()
+        local list, at = choices(), 1
+        for i, s in ipairs(list) do if s.key == ns.db.priceSource then at = i end end
+        ns.db.priceSource = list[at % #list + 1].key
+        refresh()
+        ns.UI.RenderSoon()
+    end)
+    pb.Refresh = refresh
+    refresh()
+    switches[#switches + 1] = pb
 end
 
 function O.Register()
