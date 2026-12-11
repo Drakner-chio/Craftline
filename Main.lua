@@ -25,6 +25,8 @@ end
 
 local function onSync(what, data)
     if what == "order" then notify(data.order, data.old) end
+    -- a list with new lines: maybe we own some of them
+    if what == "list" and ns.Lists.CountOwn() then ns.Sync.SendHave() end
     ns.UI.RenderSoon()
     if ns.Shop.ProductShown() then ns.Shop.RenderProduct() end
 end
@@ -67,6 +69,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         L = ns.L
         ns.Orders.Prune()
         ns.Data.PruneDefs()
+        ns.Lists.Prune()
         ns.Comm.Init()
         ns.Sync.Init()
         ns.Sync.OnChange(onSync)
@@ -74,14 +77,17 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Options.Register()
         -- shift-click on items while the shop is open fills its search
         if _G.hooksecurefunc and type(_G.ChatEdit_InsertLink) == "function" then
-            _G.hooksecurefunc("ChatEdit_InsertLink", function(link) ns.Shop.SearchLink(link) end)
+            _G.hooksecurefunc("ChatEdit_InsertLink", function(link)
+                -- lists page open: onto the list; else into the shop search
+                if not ns.ListsUI.AddLink(link) then ns.Shop.SearchLink(link) end
+            end)
         end
         -- the modern client has TRADE_SKILL_LIST_UPDATE, the classic one
         -- TRADE_SKILL_UPDATE and CRAFT_*; only known events get registered
         ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",
             "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
             "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
-            "MERCHANT_SHOW", "MERCHANT_UPDATE" })
+            "MERCHANT_SHOW", "MERCHANT_UPDATE", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED" })
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
@@ -90,6 +96,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         local c = ns.db.chars[me]
         if c then c.class = select(2, ns.Call(_G.UnitClass, "player")) or c.class end
         ns.UI.Restyle()
+        ns.Lists.CountSoon()
         -- the first roster check after a login or /reload says hello to the group
         ns.Sync.Roster()
     elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
@@ -102,6 +109,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
     elseif event == "GROUP_ROSTER_UPDATE" then
         ns.Sync.Roster()
         ns.UI.RenderSoon()
+    elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
+        ns.Lists.CountSoon()
     elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
         -- vendor prices for mats, also without an auction addon
         if ns.Price.RecordMerchant() > 0 then ns.UI.RenderSoon() end
@@ -109,6 +118,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- last price snapshot before SavedVariables are written
         ns.Snapshot.Update(true)
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "BAG_UPDATE_DELAYED" then
+        if event == "BAG_UPDATE_DELAYED" then ns.Lists.CountSoon() end
         if event == "GET_ITEM_INFO_RECEIVED" and ns.Num(arg1) then ns.Snapshot.FillName(arg1) end
         ns.UI.RenderSoon()
         if ns.Shop.ProductShown() then ns.Shop.RenderProduct(true) end

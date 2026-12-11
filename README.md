@@ -24,6 +24,8 @@ Preise kommen aus einem dieser Addons, falls installiert: **Auctionator**, **Tra
 
 **Crafter** – alle Spieler mit ihren Charakteren, Berufen und Rezepten. Twinks stehen beim Spieler; ihre Rezepte bleiben im Shop, auch wenn er gerade seinen Main spielt.
 
+**Sammellisten** – was die Gruppe sammeln will, z. B. die Mats für die T0.5-Questreihe. Mehrere Listen mit Grund, pro Zeile Menge und Grund. Craftline zählt, wie viel jeder schon hat (Taschen und Bank aller Charaktere), zeigt Auktionspreis, Mat-Kosten und wer es herstellen kann, und was der Rest noch kostet. Herstellbares lässt sich direkt beim Crafter bestellen. Eintragen per Name/Item-ID, Shift-Klick auf einen Gegenstand oder „Auf eine Sammelliste“ im Shop. Die Listen werden mit der Gruppe abgeglichen; jeder kann eintragen und ändern.
+
 ## Befehle
 - `/craftline` oder `/crl` – Shop öffnen/schließen
 - `/crl <Suchtext>` – im Shop suchen

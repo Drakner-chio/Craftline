@@ -58,6 +58,15 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - Your rating from all your customers
 - A chat line when a new order comes in (can be turned off)
 
+### Collection lists
+
+- Lists of what your group wants to gather – e.g. everything for the **Tier 0.5 quest line** – with a reason per list and per line
+- **Who has what**: Craftline counts bags and bank of all characters, everyone in the group sees everyone's counts
+- Per line: auction price, mat cost and **who can craft it**, and what the rest still costs (the cheaper of buying and crafting)
+- **Order** craftable lines from a crafter with one click
+- Add items by name or item ID, by **shift-click** on any item, or with *Add to a collection list* on a shop item
+- Shared with the group – everyone can add and change lines
+
 ### Alts and syncing
 
 - Open each profession window once per character – Craftline remembers the recipes of **every character, alts included**

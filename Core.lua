@@ -202,7 +202,7 @@ function ns.InitDB()
     for k, v in pairs(ns.defaults) do
         if ns.db[k] == nil then ns.db[k] = v end
     end
-    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart", "items" }) do
+    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart", "items", "lists", "haves", "bags" }) do
         ns.db[k] = type(ns.db[k]) == "table" and ns.db[k] or {}
     end
     -- one id per WoW account (all characters share this file): it groups mains and alts

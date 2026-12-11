@@ -23,6 +23,7 @@ Scan.lua
 Price.lua
 Catalog.lua
 Orders.lua
+Lists.lua
 Cart.lua
 Snapshot.lua
 Comm.lua
@@ -30,5 +31,6 @@ Sync.lua
 UI.lua
 Shop.lua
 OrdersUI.lua
+ListsUI.lua
 Options.lua
 Main.lua

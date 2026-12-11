@@ -593,7 +593,7 @@ local function buildProduct()
     -- buy box
     local box = CreateFrame("Frame", nil, prod)
     box:SetPoint("TOPLEFT", BOX, -40)
-    box:SetSize(216, 420)
+    box:SetSize(216, 440)
     T.Fill(box, "card")
     T.Border(box, "line")
     prod.box = box
@@ -650,8 +650,20 @@ local function buildProduct()
     prod.payNote:SetPoint("TOPLEFT", 12, -348)
     prod.payNote:SetWidth(192)
     prod.payNote:SetWordWrap(true)
+    prod.toList = T.FlatButton(box, L.LIST_TO_LIST, 192, 22)
+    prod.toList:SetPoint("TOPLEFT", 12, -380)
+    prod.toList:SetScript("OnClick", function(self)
+        local def = ns.Data.Def(state.key)
+        if not (def and def.item) then return end
+        ns.ListsUI.PickList(self, function(listId)
+            if ns.ListsUI.AddItem(def.item, state.qty, listId) then
+                local l = ns.Lists.Get(listId)
+                prod.cartMsg:SetText(string.format(L.LIST_ADDED_SHORT, l and l.name or ""))
+            end
+        end)
+    end)
     prod.cartMsg = T.Text(box, "", 11, UI.S.green)
-    prod.cartMsg:SetPoint("TOPLEFT", 12, -384)
+    prod.cartMsg:SetPoint("TOPLEFT", 12, -410)
     prod.cartMsg:SetWidth(192)
 
     -- customers also ordered
@@ -677,7 +689,7 @@ local function tipValue()
     return ns.ParseMoney(prod and prod.tip:GetText() or "")
 end
 
-function Shop.Open(key)
+function Shop.Open(key, qty)
     if not prod then buildProduct() end
     if state.key ~= key then
         state.key, state.seller, state.crafter, state.mode, state.qty = key, "", "", "own", 1
@@ -692,6 +704,7 @@ function Shop.Open(key)
         prod.note:SetText("")
         prod.cartMsg:SetText("")
     end
+    if qty then state.qty = math.max(1, math.min(200, math.floor(qty))) end
     prod:RestorePosition("CENTER", 60, 0)
     prod:Show()
     Shop.RenderProduct()
@@ -703,6 +716,7 @@ function Shop.RenderProduct(light)
     local def = ns.Data.Def(state.key)
     if not def then prod:Hide(); return end
     local crafters = ns.Data.Crafters(state.key)
+    prod.toList:SetUsable(def.item ~= nil)
     if not light then
         local name, icon, quality = ns.Catalog.Info(state.key, def)
         local category = ns.Catalog.Category(state.key, def)

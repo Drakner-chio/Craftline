@@ -32,6 +32,8 @@ function Snap.ItemIds()
             if r[1] then ids[r[1]] = true end
         end
     end
+    -- and what is on the collection lists
+    for id in pairs(ns.Lists and ns.Lists.ItemIds() or {}) do ids[id] = true end
     return ids
 end
 

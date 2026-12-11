@@ -17,7 +17,7 @@ end
 local function reset()
     STUB.frames, STUB.sent, STUB.items, STUB.bags, STUB.prices, STUB.vendor = {}, {}, {}, {}, {}, {}
     STUB.name, STUB.realm, STUB.class, STUB.group, STUB.party = "Drakner", "Forever", "WARRIOR", nil, {}
-    STUB.now, STUB.clock, STUB.trade, STUB.validEvent = 1000, 1700000000, nil, nil
+    STUB.now, STUB.clock, STUB.trade, STUB.validEvent, STUB.bagsOf = 1000, 1700000000, nil, nil, nil
 end
 
 -- A client: its own addon instance and SavedVariables, playing one character.
@@ -780,6 +780,169 @@ test("old recipe definitions nobody uses are forgotten", function()
     eq(ids[77777], nil); eq(ids[2592], true)
 end)
 
+test("collection lists: lines, quantities, removal, text form", function()
+    reset()
+    local c = client("Drakner")
+    scanTailoring(c)
+    local Li = c.ns.Lists
+    as(c, function()
+        local l = Li.New("T0.5 Krieger", "Questreihe")
+        eq(#Li.All(), 1)
+        Li.Add(l.id, 2592, 20, "Schritt 1")
+        Li.Add(l.id, 2592, 5)
+        eq(l.entries[2592].qty, 25, "same item adds up")
+        eq(l.entries[2592].note, "Schritt 1")
+        Li.Add(l.id, 4245, 2)
+        eq(#Li.Entries(l), 2)
+        Li.SetQty(l.id, 4245, 0)
+        eq(#Li.Entries(l), 1, "qty 0 removes")
+        assert(l.entries[4245].del, "tombstone kept")
+        Li.SetEntryNote(l.id, 2592, "für Anthion")
+        Li.Rename(l.id, "T0.5")
+        -- text form round trip, with separators in the texts
+        l.note = "a~b;c,d.e*f^g|h"
+        local back = Li.Decode(Li.Encode(l))
+        eq(back.id, l.id); eq(back.name, "T0.5"); eq(back.note, l.note)
+        eq(back.entries[2592].qty, 25); eq(back.entries[2592].note, "für Anthion")
+        eq(back.entries[4245].del, true)
+        eq(Li.Version(back), Li.Version(l))
+        -- counts in the bags: the list's items only
+        STUB.bags = { [2592] = 7, [2604] = 3 }
+        eq(Li.CountOwn(), true)
+        eq(Li.CountOwn(), false, "nothing changed")
+        local who, total = Li.Have(2592)
+        eq(total, 7); eq(who[1].chars[1].name, "Drakner")
+        local have, want, missing = Li.Progress(l)
+        eq(have, 7); eq(want, 25); eq(missing, 1)
+        -- finding items by name
+        STUB.items[2592] = { name = "Wollstoff" }
+        STUB.items[4306] = { name = "Seidenstoff" }
+        c.db.items[2592] = { n = "Wollstoff" }
+        local found = Li.Find("stoff")
+        assert(#found >= 2, "not found")
+        eq(Li.Find("Wollstoff")[1].id, 2592, "exact name first")
+        eq(Li.Find("4306")[1].id, 4306)
+        eq(Li.Find("|Hitem:4245::|h[x]|h")[1].id, 4245)
+        -- the snapshot covers list items too
+        Li.Add(l.id, 18335, 1)
+        assert(c.ns.Snapshot.ItemIds()[18335], "list item not in the snapshot")
+        -- deleting
+        Li.Delete(l.id)
+        eq(#Li.All(), 0)
+        assert(c.db.lists[l.id].del, "tombstone kept")
+    end)
+end)
+
+test("collection lists sync: edits on different lines meet, who has what", function()
+    reset()
+    STUB.group = "PARTY"
+    local a = client("Drakner")
+    scanTailoring(a)
+    local b = client("Elara", nil, "MAGE")
+    STUB.party = { "Elara" }
+    fire(a, "PLAYER_ENTERING_WORLD"); fire(b, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+    -- Drakner starts a list
+    local l = as(a, a.ns.Lists.New, "T0.5", "Questreihe")
+    as(a, a.ns.Lists.Add, l.id, 2592, 20)
+    as(a, a.ns.Lists.Commit, l)
+    deliver({ a, b })
+    local theirs = b.db.lists[l.id]
+    assert(theirs, "list not received")
+    eq(theirs.name, "T0.5"); eq(theirs.entries[2592].qty, 20)
+    -- both change different lines at the same time (Elara offline for a bit)
+    STUB.clock = STUB.clock + 10
+    as(a, a.ns.Lists.Add, l.id, 4306, 4)
+    as(b, b.ns.Lists.SetQty, l.id, 2592, 30)
+    -- Elara comes back: hello brings both together
+    as(a, a.ns.Sync.Hello, true); as(b, b.ns.Sync.Hello, true)
+    deliver({ a, b })
+    for _, c in ipairs({ a, b }) do
+        local x = c.db.lists[l.id]
+        eq(x.entries[2592].qty, 30, c.name .. " qty")
+        eq(x.entries[4306].qty, 4, c.name .. " new line")
+    end
+    -- Elara owns some wool: Drakner sees it
+    STUB.bagsOf = { Elara = { [2592] = 12 }, Drakner = {} }
+    fire(b, "BAG_UPDATE_DELAYED")
+    deliver({ a, b })
+    local who, total = as(a, a.ns.Lists.Have, 2592)
+    eq(total, 12); eq(who[1].name, "Elara")
+    -- Drakner has 5 himself
+    STUB.bagsOf.Drakner = { [2592] = 5 }
+    fire(a, "BAG_UPDATE_DELAYED")
+    deliver({ a, b })
+    local _, total2 = as(b, b.ns.Lists.Have, 2592)
+    eq(total2, 17)
+    -- a removed line and a deleted list reach the others
+    as(a, a.ns.Lists.Commit, as(a, a.ns.Lists.Remove, l.id, 4306))
+    deliver({ a, b })
+    eq(#as(b, b.ns.Lists.Entries, b.db.lists[l.id]), 1)
+    as(b, b.ns.Lists.Commit, as(b, b.ns.Lists.Delete, l.id))
+    deliver({ a, b })
+    eq(#as(a, a.ns.Lists.All), 0)
+    -- someone joining later gets the lists
+    local l2 = as(a, a.ns.Lists.New, "Feuerwiderstand")
+    as(a, a.ns.Lists.Add, l2.id, 2592, 1)
+    local c = client("Thorgar")
+    STUB.party = { "Elara", "Thorgar" }
+    fire(c, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b, c })
+    assert(c.db.lists[l2.id], "late joiner lacks the list")
+    eq(c.db.haves[b.db.account].n[2592], 12, "late joiner lacks the counts")
+    STUB.bagsOf = nil
+end)
+
+test("collection lists page: add box, shift-click, shop button, order", function()
+    reset()
+    local hooks = {}
+    local c = client("Drakner", nil, nil, { hooksecurefunc = function(name, fn) hooks[name] = fn end })
+    scanTailoring(c)
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", classID = 1, quality = 2 }
+    STUB.items[2592] = { name = "Wollstoff" }
+    STUB.prices[4306], STUB.prices[2321], STUB.prices[4245], STUB.prices[2592] = 120, 10, 9000, 30
+    as(c, function()
+        local ns = c.ns
+        ns.UI.Show("lists")   -- no list yet: empty page
+        eq(ns.ListsUI.Current(), nil)
+        -- shift-click with the lists page open: a list is made and the item goes on it
+        hooks.ChatEdit_InsertLink("|cff1eff00|Hitem:4245::::|h[Kleiner Seidenbeutel]|h|r")
+        local l = ns.ListsUI.Current()
+        assert(l, "no list made")
+        eq(l.entries[4245].qty, 1)
+        eq(ns.Shop.filter.search, "", "went into the shop search")
+        -- the add box: picking a suggestion adds it
+        ns.ListsUI.PickSuggestion(2592)
+        eq(l.entries[2592].qty, 1)
+        ns.UI.Render()
+        -- the pick-a-list menu (shop product window) opens and closes
+        ns.ListsUI.PickList(c.env.UIParent, function() end)
+        ns.ListsUI.PickList(c.env.UIParent, function() end)
+        -- crafting the bag (480 copper mats) is cheaper than buying it (9000)
+        local each, how = ns.ListsUI.BestPrice(4245)
+        eq(how, "craft"); eq(each, 4 * 120 + 10)
+        -- the product window's button
+        ns.Shop.Open("i2997")
+        ns.ListsUI.AddItem(2997, 3, l.id)
+        eq(l.entries[2997].qty, 3)
+        -- order the missing bags from the list
+        STUB.bags = { [4245] = 0 }
+        ns.Lists.SetQty(l.id, 4245, 3)
+        ns.Lists.CountOwn()
+        ns.Shop.Open("i4245", 3)
+        ns.UI.Show("lists")
+        ns.UI.Show("shop")
+        -- the shop search still works with the lists page closed
+        hooks.ChatEdit_InsertLink("|cff1eff00|Hitem:2592::::|h[Wollstoff]|h|r")
+        eq(ns.Shop.filter.search, "Wollstoff")
+    end)
+    local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
+        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+    for _, name in ipairs(c.writes) do
+        if not allowed[name] then error("wrote global " .. name) end
+    end
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")
@@ -794,7 +957,7 @@ test("the window: every tab, the product window and an order", function()
         created = 1, updated = 1, by = "acc-e", rating = 0, review = "" }
     as(c, function()
         local ns = c.ns
-        for _, tab in ipairs({ "shop", "cart", "orders", "sales", "crafters" }) do ns.UI.Show(tab) end
+        for _, tab in ipairs({ "shop", "cart", "orders", "sales", "crafters", "lists" }) do ns.UI.Show(tab) end
         ns.Shop.SetCategory("container")
         ns.Shop.filter.minRating = 4; ns.Shop.Render(); ns.Shop.filter.minRating = nil
         ns.Shop.filter.sort = "rating"; ns.Shop.Render()

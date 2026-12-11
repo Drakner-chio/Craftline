@@ -2,6 +2,14 @@
 
 ## 0.2.0-beta9 – 2026-12-11
 
+- **Collection lists** (new "Lists" link in the top bar): lists of what the group wants to gather, e.g. everything for the Tier 0.5 quest line. Several lists, each with a reason; every line has a quantity and its own reason.
+  - **Who has what:** Craftline counts the listed items in bags and bank of all your characters and shares the totals, so everyone sees how many each player already owns and how far the list is.
+  - Per line: auction price, mat cost and who in the group can craft it, and what the rest still costs (the cheaper of buying and crafting, marked with *).
+  - **Order from a crafter** straight from a line: opens the product window with the missing quantity.
+  - Add items by name or item ID (with suggestions), by shift-clicking an item anywhere while the lists page is open, or with the new *Add to a collection list* button in the product window.
+  - Shared with the group like orders: everyone can add, change and remove lines; edits on different lines by different players are merged. Removed lists and lines are forgotten after 60 days.
+  - Items on lists are also part of the price snapshot for foreverline.de.
+
 - **Auctionator is no longer required.** Prices now come from whichever auction addon you have: Auctionator, TradeSkillMaster, Auctioneer, AHAtlas or Hammerprice. Each one is read through its own public API.
 - New setting **Price source** (Esc → Options → AddOns → Craftline): pick which addon is asked first. The others fill in items it has no price for. Default: automatic.
 - Vendor prices for mats (thread, dyes, flux …) are remembered whenever you open a merchant, so mat costs work even without any auction addon. TSM's vendor price is used too.

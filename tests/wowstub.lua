@@ -121,7 +121,11 @@ local api = {
         local it = STUB.items[id] or {}
         return id, nil, nil, it.equipLoc or "", it.icon or 134400, it.classID or 15, it.subclassID or 0
     end,
-    GetItemCount = function(id) return STUB.bags[id] or 0 end,
+    GetItemCount = function(id)
+        -- per character when set (group tests), else the shared bags
+        local own = STUB.bagsOf and STUB.bagsOf[STUB.name]
+        return (own or STUB.bags)[id] or 0
+    end,
     GetSpellInfo = function(id) return "Enchant " .. id, nil, 136244 end,
     GetTradeSkillLine = function() local t = STUB.trade; if t then return t.name, t.rank, t.max end return "UNKNOWN", 0, 0 end,
     GetNumTradeSkills = function() return STUB.trade and #STUB.trade.recipes or 0 end,

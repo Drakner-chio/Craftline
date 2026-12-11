@@ -1,10 +1,10 @@
 local _, ns = ...
 
 -- The main window, laid out like an online shop: a top bar with the logo,
--- a big search field and links (orders, sales, crafters, cart), a category
+-- a big search field and links (lists, orders, sales, crafters, cart), a category
 -- bar below, the pages underneath. Own colours (Craftline blue and WoW
 -- gold); no real shop's name, logo or colour scheme.
--- Pages live in Shop.lua and OrdersUI.lua; this file has the window and the
+-- Pages live in Shop.lua, OrdersUI.lua and ListsUI.lua; this file has the window and the
 -- shared bits (lists with icons, tooltips, shop buttons, stars, a text dialog).
 local UI = {}
 ns.UI = UI
@@ -28,7 +28,7 @@ UI.S = {
 UI.ROW_H = 22
 local win, pages = nil, {}
 UI.pages = {}   -- id -> { label, build, render }, filled by the page files
-UI.order = { "shop", "cart", "orders", "sales", "crafters" }
+UI.order = { "shop", "cart", "orders", "sales", "crafters", "lists" }
 
 function UI.Colored(text, c) return "|cff" .. ns.Theme.Hex(c) .. tostring(text) .. "|r" end
 
@@ -466,7 +466,7 @@ local function build()
         UI.Show("shop")
     end)
 
-    UI.search = UI.Input(bar, 216, L.SEARCH_HINT)
+    UI.search = UI.Input(bar, 150, L.SEARCH_HINT)
     UI.search:SetHeight(30)
     UI.search:SetPoint("LEFT", home, "RIGHT", 12, 0)
     UI.search:HookScript("OnTextChanged", function(self)
@@ -487,8 +487,8 @@ local function build()
 
     UI.links = {}
     local x = -8
-    local widths = { cart = 96, crafters = 86, sales = 94, orders = 124 }
-    for _, id in ipairs({ "cart", "crafters", "sales", "orders" }) do
+    local widths = { cart = 96, crafters = 82, sales = 94, orders = 124, lists = 96 }
+    for _, id in ipairs({ "cart", "crafters", "sales", "orders", "lists" }) do
         local b = headerLink(bar, function() UI.Show(id) end)
         b:SetWidth(widths[id])
         if id == "cart" then
@@ -568,6 +568,7 @@ local function renderBar()
     local waiting = ns.Orders.Waiting()
     UI.links.sales:Set(L.FOR_CRAFTERS, L.TAB_SALES .. (waiting > 0 and (" (" .. waiting .. ")") or ""), UI.tab == "sales")
     UI.links.crafters:Set(L.WHO_CAN, L.TAB_CRAFTERS, UI.tab == "crafters")
+    UI.links.lists:Set(L.LISTS_SMALL, L.TAB_LISTS, UI.tab == "lists")
     local n = ns.Cart and ns.Cart.Count() or 0
     UI.links.cart:Set("", L.TAB_CART, UI.tab == "cart")
     UI.links.cart.count:SetText(tostring(n))

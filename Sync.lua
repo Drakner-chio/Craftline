@@ -9,6 +9,10 @@ local _, ns = ...
 --   D^1^acc^digest                   my orders: "id~updated,…"
 --   Q^1^acc^ids                      account acc, please send these orders
 --   O^1^orders                       orders, ";" between them
+--   S^1^acc^lists^haves              my collection lists "id~fingerprint,…" and
+--                                    whose item counts I know "acc~time,…"
+--   K^1^list                         one collection list (Lists.Encode)
+--   W^1^acc^time^counts              how many listed items account acc owns
 -- Everyone stores what they hear, so the group shares one copy, and a twink's
 -- recipes stay known after that player logs over to their main.
 local Sync = {}
@@ -57,6 +61,7 @@ function Sync.Hello(force)
     end
     send("H", PROTO, ns.db.account, (ns.Me()), ns.Esc(ns.version), table.concat(digest, ","))
     Sync.SendDigest()
+    Sync.SendListDigest()
 end
 
 function Sync.EncodeChar(full)
@@ -130,6 +135,24 @@ function Sync.SendOrders(list)
 end
 
 function Sync.SendOrder(o) if o then Sync.SendOrders({ o }) end end
+
+-- collection lists: tombstones too, so removals reach everyone
+function Sync.SendListDigest()
+    local lists, haves = {}, {}
+    for id, l in pairs(ns.db.lists or {}) do lists[#lists + 1] = ns.Esc(id) .. "~" .. ns.Lists.Digest(l) end
+    for acc, h in pairs(ns.db.haves or {}) do haves[#haves + 1] = ns.Esc(acc) .. "~" .. tostring(h.u or 0) end
+    table.sort(lists); table.sort(haves)
+    send("S", PROTO, ns.db.account, table.concat(lists, ","), table.concat(haves, ","))
+end
+
+function Sync.SendList(l)
+    if l then send("K", PROTO, ns.Lists.Encode(l)) end
+end
+
+function Sync.SendHave(acc)
+    local h = ns.db.haves and ns.db.haves[acc or ns.db.account]
+    if h then send("W", PROTO, acc or ns.db.account, tostring(h.u or 0), ns.Lists.EncodeCounts(h.n)) end
+end
 
 -- ---------------------------------------------------------------------------
 -- Receiving
@@ -247,6 +270,42 @@ function H.O(_, f)
         local old = o and ns.Orders.Merge(o)
         if old ~= nil then changed("order", { order = o, old = old or nil }) end
     end
+end
+
+-- Their digest: send every list they lack or have in another version (both
+-- sides do this, so edits on different lines meet), and newer item counts.
+function H.S(_, f)
+    local acc = f[3]
+    if not acc or acc == ns.db.account then return end
+    local theirs = {}
+    for _, entry in ipairs(split(f[4] or "", ",")) do
+        local id, v = entry:match("^(.-)~([%d%-]+)$")
+        if id then theirs[ns.Unesc(id)] = v end
+    end
+    local ids = {}
+    for id, l in pairs(ns.db.lists or {}) do
+        if theirs[id] ~= ns.Lists.Digest(l) then ids[#ids + 1] = id end
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do Sync.SendList(ns.db.lists[id]) end
+    local known = {}
+    for _, entry in ipairs(split(f[5] or "", ",")) do
+        local a, u = entry:match("^(.-)~(%d+)$")
+        if a then known[ns.Unesc(a)] = tonumber(u) end
+    end
+    for a, h in pairs(ns.db.haves or {}) do
+        if not known[a] or known[a] < (h.u or 0) then Sync.SendHave(a) end
+    end
+end
+
+function H.K(_, f)
+    local l = ns.Lists.Decode(f[3])
+    if l and ns.Lists.Merge(l) then changed("list", l.id) end
+end
+
+function H.W(_, f)
+    local acc, u = f[3], tonumber(f[4])
+    if acc and u and ns.Lists.MergeHave(acc, u, ns.Lists.DecodeCounts(f[5])) then changed("have", acc) end
 end
 
 function Sync.Handle(sender, msg)
