@@ -8,7 +8,6 @@ manual-changelog:
 optional-dependencies:
   - auctionator
   - tradeskill-master
-  - auctioneer-crusade-forever
   - ahatlas
   - hammerprice
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-beta9 – 2026-12-11
+## 0.2.0-beta10 – 2026-12-11
 
 - **Collection lists** (new "Lists" link in the top bar): lists of what the group wants to gather, e.g. everything for the Tier 0.5 quest line. Several lists, each with a reason; every line has a quantity and its own reason.
   - **Who has what:** Craftline counts the listed items in bags and bank of all your characters and shares the totals, so everyone sees how many each player already owns and how far the list is.
