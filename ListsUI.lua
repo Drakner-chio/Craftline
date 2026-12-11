@@ -10,12 +10,12 @@ local LU = {}
 ns.ListsUI = LU
 
 local COLS = {
-    { 30, 172, "LEFT" },    -- item
-    { 206, 62, "RIGHT" },   -- have / need
-    { 276, 112, "LEFT" },   -- reason
-    { 392, 70, "RIGHT" },   -- auction price each
-    { 468, 118, "LEFT" },   -- craft: mat cost, crafters
-    { 590, 68, "RIGHT" },   -- the rest costs
+    { 30, 150, "LEFT" },    -- item
+    { 184, 50, "RIGHT" },   -- have / need
+    { 242, 100, "LEFT" },   -- reason
+    { 346, 88, "RIGHT" },   -- auction price each
+    { 442, 120, "LEFT" },   -- craft: mat cost, crafters
+    { 566, 90, "RIGHT" },   -- the rest costs
 }
 local LIST_COLS = { { 8, 128, "LEFT" }, { 138, 56, "RIGHT" } }
 local ROWS = 11
@@ -24,6 +24,21 @@ local page   -- the page frame
 local function L() return ns.L end
 
 local function money(c) return c and ns.FormatMoney(c) or "|cff8a8f98–|r" end
+
+-- short form for the table: gold and silver, or silver and copper
+local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+local COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
+local function short(c)
+    if not c then return "|cff8a8f98–|r" end
+    c = math.floor(c + 0.5)
+    local g, s, k = math.floor(c / 10000), math.floor(c % 10000 / 100), c % 100
+    if g >= 100 then return g .. GOLD end
+    if g > 0 then return g .. GOLD .. (s > 0 and (" " .. s .. SILVER) or "") end
+    if s > 0 then return s .. SILVER .. (k > 0 and (" " .. k .. COPPER) or "") end
+    return k .. COPPER
+end
+LU.Short = short
 
 -- the chosen list (falls back to the first one)
 function LU.Current()
@@ -311,7 +326,7 @@ local function buildSuggest(p)
             if f then
                 local _, q, icon = UI.ItemName(f.id)
                 b.icon:SetTexture(icon)
-                b.text:SetText("|cff" .. ns.Catalog.QualityHex(q) .. f.name .. "|r")
+                b.text:SetText("|c" .. ns.Catalog.QualityHex(q) .. f.name .. "|r")
                 b:Show()
             else
                 b:Hide()
@@ -628,7 +643,7 @@ local function render(p)
         local craftCell = ""
         if key then
             local n = #ns.Data.Crafters(key)
-            craftCell = (craft and money(craft) or "?") .. "  |cff9aa0aa" .. string.format(Lx.LIST_N_CRAFTERS, n) .. "|r"
+            craftCell = (craft and short(craft) or "?") .. "  |cff9aa0aa(" .. n .. ")|r"
         end
         local ah = ns.Price.Auction(e.id)
         local haveCell = (done and UI.Colored(have .. "/" .. need, UI.S.green)) or
@@ -637,13 +652,14 @@ local function render(p)
         items[#items + 1] = {
             icon = icon,
             cells = {
-                "|cff" .. ns.Catalog.QualityHex(q) .. name .. "|r",
+                "|c" .. ns.Catalog.QualityHex(q) .. name .. "|r",
                 haveCell,
                 UI.Colored(e.note, C.muted),
-                money(ah),
+                short(ah),
                 craftCell,
-                done and UI.Colored(Lx.LIST_DONE, UI.S.green) or
-                    (restCost and ((how == "craft" and "|cff9aa0aa*|r " or "") .. money(restCost)) or money(nil)),
+                (perPlayer and need == 0) and "|cff8a8f98–|r" or
+                    done and UI.Colored(Lx.LIST_DONE, UI.S.green) or
+                    (restCost and ((how == "craft" and "|cff9aa0aa*|r " or "") .. short(restCost)) or short(nil)),
             },
             selected = p.sel == e.id,
             onClick = function() p.sel = e.id; UI.Render() end,

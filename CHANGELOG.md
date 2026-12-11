@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 – 2026-12-11
+
+- Collection lists: item names no longer start with stray letters ("ff", "00") – the quality colour code was doubled.
+- Collection lists: prices in the table are shorter (gold and silver, or silver and copper) and no longer run into the next column; the number of crafters shows as "(2)".
+- Per-player lists: lines show "–" instead of "done" while nobody is ticked.
+
 ## 0.3.1 – 2026-12-11
 
 - **Lists per player:** switch a collection list to *Per player* and tick everyone who needs the items – quantities are per player and the list adds them up (e.g. 10 Stonescale Oil x 3 players = 30). Ticks are shared with the group; two players ticking at the same time both count.
