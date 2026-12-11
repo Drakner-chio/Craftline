@@ -24,7 +24,7 @@ Preise kommen aus einem dieser Addons, falls installiert: **Auctionator**, **Tra
 
 **Crafter** – alle Spieler mit ihren Charakteren, Berufen und Rezepten. Twinks stehen beim Spieler; ihre Rezepte bleiben im Shop, auch wenn er gerade seinen Main spielt.
 
-**Sammellisten** – was die Gruppe sammeln will, z. B. die Mats für die T0.5-Questreihe. Mehrere Listen mit Grund, pro Zeile Menge und Grund. Craftline zählt, wie viel jeder schon hat (Taschen und Bank aller Charaktere), zeigt Auktionspreis, Mat-Kosten und wer es herstellen kann, und was der Rest noch kostet. Herstellbares lässt sich direkt beim Crafter bestellen. Eintragen per Name/Item-ID, Shift-Klick auf einen Gegenstand oder „Auf eine Sammelliste“ im Shop. Die Listen werden mit der Gruppe abgeglichen; jeder kann eintragen und ändern.
+**Sammellisten** – was die Gruppe sammeln will, z. B. die Mats für die T0.5-Questreihe. Mehrere Listen mit Grund, pro Zeile Menge und Grund. Craftline zählt, wie viel jeder schon hat (Taschen und Bank aller Charaktere), zeigt Auktionspreis, Mat-Kosten und wer es herstellen kann, und was der Rest noch kostet. Herstellbares lässt sich direkt beim Crafter bestellen. Eintragen per Name/Item-ID, Shift-Klick auf einen Gegenstand oder „Auf eine Sammelliste“ im Shop. Die Listen werden mit der Gruppe abgeglichen; jeder kann eintragen und ändern. **Pro Spieler**: Mengen gelten pro Spieler, man kreuzt an, wer die Sachen braucht, und die Liste rechnet zusammen. **Als Text** importieren und teilen (eine Zeile pro Gegenstand: Item-ID, Menge, Grund), Beispiel: `docs/lists/t05-teil-2-4.txt` (T0.5-Questreihe, Teil 2–4). Listen aus dem Discord-Bot kommen über die Foreverline-App ins Spiel.
 
 ## Befehle
 - `/craftline` oder `/crl` – Shop öffnen/schließen

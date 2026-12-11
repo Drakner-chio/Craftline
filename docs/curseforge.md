@@ -66,6 +66,8 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - **Order** craftable lines from a crafter with one click
 - Add items by name or item ID, by **shift-click** on any item, or with *Add to a collection list* on a shop item
 - Shared with the group – everyone can add and change lines
+- **Per player**: tick who needs the items, quantities add up per player
+- **Import and share as text** – paste a list from Discord or a guide, copy yours to share it
 
 ### Alts and syncing
 

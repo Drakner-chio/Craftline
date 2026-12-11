@@ -1,0 +1,16 @@
+Craftline list
+key: t05
+name: T0.5 Questreihe (Teil 2-4)
+note: Mengen pro Spieler - ankreuzen, wer die Questreihe macht
+per: player
+# Goblin-Raketentreibstoff (9061): 8 gibt es in der Kette, Extras nach Bedarf
+16006 1 Teil 2 - Ingenieurskunst
+16203 4 Teil 2 - Entzaubern
+13423 10 Teil 2 - Alchemie
+11371 3 Teil 3 - Bergbau
+14342 3 Teil 3 - Schneiderei
+12810 20 Teil 3 - Verzauberkunst
+15407 4 Teil 3 - Lederverarbeitung
+14344 8 Teil 3 - Entzaubern
+20520 4 Teil 3 - Weltdrop
+13512 1 Teil 4 - Alchemie

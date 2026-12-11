@@ -4,7 +4,7 @@
 ## Notes-deDE: Ein Shop für die Berufe eurer Gruppe: alle Rezepte, die ihr zusammen herstellen könnt, mit Icons, Kategorien, Auktionspreisen, Bestellungen und Verkäuferseite. Merkt sich auch die Rezepte eurer Twinks.
 ## Author: Drakner-chio
 ## Version: @project-version@
-## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, AHAtlas, Hammerprice
+## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, AHAtlas, Hammerprice, ForeverlineData
 ## IconTexture: Interface\AddOns\Craftline\media\Logo
 ## SavedVariables: CraftlineDB
 ## AddonCompartmentFunc: Craftline_OnCompartmentClick

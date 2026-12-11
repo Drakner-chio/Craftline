@@ -96,6 +96,11 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         local c = ns.db.chars[me]
         if c then c.class = select(2, ns.Call(_G.UnitClass, "player")) or c.class end
         ns.UI.Restyle()
+        -- lists from foreverline.de (Discord bot, web page) via ForeverlineData
+        for _, l in ipairs(ns.Lists.ImportForeverline()) do
+            ns.Lists.Commit(l)
+            ns.Print(string.format(L.LIST_FROM_WEB, l.name))
+        end
         ns.Lists.CountSoon()
         -- the first roster check after a login or /reload says hello to the group
         ns.Sync.Roster()

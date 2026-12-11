@@ -4,7 +4,11 @@ local _, ns = ...
 -- mats for a quest line. Shared with the group like orders.
 --
 --   CraftlineDB.lists[id] = { id, name, note, by, created, u, del,
+--       per = "player"|nil, members = { [account] = { on, u, by } },
 --       entries = { [itemID] = { qty, note, by, u, del } } }
+--   per = "player": qty is per player; the list needs qty x the players
+--   ticked in members (e.g. everyone doing a quest line). Each tick has its
+--   own time, so two players ticking at once both count.
 --   CraftlineDB.haves[account] = { u = time, n = { [itemID] = count } }
 --       how many of the listed items each player owns (bags + bank, all
 --       their characters), so everyone sees who has what
@@ -70,11 +74,30 @@ function Li.Entries(l)
     return out
 end
 
+-- players ticked on a per-player list
+function Li.Members(l)
+    local out = {}
+    for acc, m in pairs(l and l.members or {}) do
+        if m.on then out[#out + 1] = acc end
+    end
+    table.sort(out)
+    return out
+end
+
+-- how many of an entry the list needs in all
+function Li.Need(l, e)
+    if l and l.per == "player" then return (e.qty or 0) * #Li.Members(l) end
+    return e.qty or 0
+end
+
 -- newest change anywhere in the list
 function Li.Version(l)
     local v = l.u or 0
     for _, e in pairs(l.entries or {}) do
         if (e.u or 0) > v then v = e.u end
+    end
+    for _, m in pairs(l.members or {}) do
+        if (m.u or 0) > v then v = m.u end
     end
     return v
 end
@@ -85,6 +108,9 @@ function Li.Digest(l)
     local sum = (l.u or 0) % 1000003
     for item, e in pairs(l.entries or {}) do
         sum = (sum + ((e.u or 0) % 1000003) * (item % 9973 + 1)) % 2147483647
+    end
+    for acc, m in pairs(l.members or {}) do
+        sum = (sum + ((m.u or 0) % 1000003) * (#acc + 7)) % 2147483647
     end
     return Li.Version(l) .. "-" .. sum
 end
@@ -134,6 +160,29 @@ function Li.SetNote(id, note)
     if not l or note == (l.note or "") then return nil end
     l.note = note
     touch(l)
+    return l
+end
+
+-- quantities per player (true) or for the whole list (false)
+function Li.SetPerPlayer(id, on)
+    local l = Li.Get(id)
+    local per = on and "player" or nil
+    if not l or l.per == per then return nil end
+    l.per = per
+    touch(l)
+    return l
+end
+
+-- tick a player on a per-player list
+function Li.SetMember(id, acc, on)
+    local l = Li.Get(id)
+    if not (l and type(acc) == "string" and acc ~= "") then return nil end
+    l.members = l.members or {}
+    local m = l.members[acc]
+    on = on and true or false
+    if m and (m.on or false) == on then return nil end
+    m = { on = on, u = math.max(ns.Now(), m and (m.u or 0) + 1 or 0), by = ns.db.account }
+    l.members[acc] = m
     return l
 end
 
@@ -261,9 +310,10 @@ function Li.Progress(l)
     local have, want, missing = 0, 0, 0
     for _, e in ipairs(Li.Entries(l)) do
         local _, n = Li.Have(e.id)
-        have = have + math.min(n, e.qty)
-        want = want + e.qty
-        if n < e.qty then missing = missing + 1 end
+        local need = Li.Need(l, e)
+        have = have + math.min(n, need)
+        want = want + need
+        if n < need then missing = missing + 1 end
     end
     return have, want, missing
 end
@@ -286,11 +336,19 @@ function Li.Merge(incoming)
     if not mine then
         mine = { id = incoming.id, entries = {} }
         ns.db.lists[incoming.id] = mine
-        for _, f in ipairs({ "name", "note", "by", "created", "u", "del" }) do mine[f] = incoming[f] end
+        for _, f in ipairs({ "name", "note", "by", "created", "u", "del", "per" }) do mine[f] = incoming[f] end
         changed = true
     elseif newer(incoming, mine) then
-        for _, f in ipairs({ "name", "note", "by", "created", "u", "del" }) do
+        for _, f in ipairs({ "name", "note", "by", "created", "u", "del", "per" }) do
             if mine[f] ~= incoming[f] then mine[f] = incoming[f]; changed = true end
+        end
+    end
+    mine.members = mine.members or {}
+    for acc, m in pairs(incoming.members or {}) do
+        local old = mine.members[acc]
+        if newer(m, old) and (not old or old.u ~= m.u or old.on ~= m.on) then
+            mine.members[acc] = { on = m.on and true or false, u = m.u, by = m.by }
+            changed = true
         end
     end
     mine.entries = mine.entries or {}
@@ -331,7 +389,8 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Text form for the group
---   list:   id~u~del~by~created~name~note~entries
+--   list:   id~u~del~by~created~name~note~entries~per~members
+--   member: account*on*u*by, "." between members
 --   entry:  item*qty*u*del*by*note, "." between entries
 --   counts: item*n, "." between them
 -- ---------------------------------------------------------------------------
@@ -343,8 +402,13 @@ function Li.Encode(l)
         entries[#entries + 1] = table.concat({ item, e.qty or 0, e.u or 0, e.del and 1 or 0, E(e.by), E(e.note) }, "*")
     end
     table.sort(entries)
+    local members = {}
+    for acc, m in pairs(l.members or {}) do
+        members[#members + 1] = table.concat({ E(acc), m.on and 1 or 0, m.u or 0, E(m.by) }, "*")
+    end
+    table.sort(members)
     return table.concat({ E(l.id), l.u or 0, l.del and 1 or 0, E(l.by), l.created or 0, E(l.name), E(l.note),
-        table.concat(entries, ".") }, "~")
+        table.concat(entries, "."), E(l.per), table.concat(members, ".") }, "~")
 end
 
 local function split(s, sep) return ns.Sync._split(s, sep) end
@@ -365,6 +429,14 @@ function Li.Decode(text)
                 by = ns.Unesc(g[5]), note = ns.Unesc(g[6]) }
         end
     end
+    l.per = (f[9] and ns.Unesc(f[9]) == "player") and "player" or nil
+    l.members = {}
+    for _, text2 in ipairs(split(f[10] or "", ".")) do
+        local g = split(text2, "*")
+        if #g >= 4 and g[1] ~= "" then
+            l.members[ns.Unesc(g[1])] = { on = g[2] == "1", u = tonumber(g[3]) or 0, by = ns.Unesc(g[4]) }
+        end
+    end
     return l
 end
 
@@ -382,6 +454,132 @@ function Li.DecodeCounts(text)
         if item then n[tonumber(item)] = tonumber(c) end
     end
     return n
+end
+
+-- ---------------------------------------------------------------------------
+-- Lists as plain text: to paste into Craftline, to share in Discord, and the
+-- form foreverline.de hands over (ForeverlineData.craftline.lists).
+--
+--   Craftline list
+--   key: t05                 optional: the same key always means the same list
+--   name: Tier 0.5
+--   note: quest line, part 2-4
+--   per: player              optional: quantities are per player
+--   # comment
+--   16006 1 Part 2: Delicate Arcanite Converter
+--   13423 10 Part 2
+--
+-- One item per line: item ID, quantity, then the reason. Lines may also be
+-- separated by ";" (one-line form for chat). No "|" – the game reads it as a code.
+-- ---------------------------------------------------------------------------
+local HEAD = { name = "name", key = "key", note = "note", grund = "note", reason = "note", per = "per", pro = "per" }
+
+function Li.ParseText(text)
+    local out = { items = {} }
+    text = tostring(text or ""):gsub("\r", "")
+    for line in (text .. "\n"):gmatch("([^\n;]*)[\n;]") do
+        line = line:gsub("^%s+", ""):gsub("%s+$", "")
+        local word, value = line:match("^(%a+):%s*(.*)$")
+        local field = word and HEAD[word:lower()]
+        if line == "" or line:sub(1, 1) == "#" or line:lower() == "craftline list" then
+            -- nothing
+        elseif field then
+            out[field] = value
+        else
+            local id, qty, note = line:match("^(%d+)%s+[xX]?(%d+)%s*(.*)$")
+            if id then
+                note = note:gsub("^[%-:]+%s*", "")
+                out.items[#out.items + 1] = { id = tonumber(id), qty = tonumber(qty), note = note }
+            end
+        end
+    end
+    if out.per then
+        local p = out.per:lower()
+        out.per = (p == "player" or p == "spieler" or p == "yes" or p == "ja" or p == "1") and "player" or nil
+    end
+    if out.key then out.key = out.key:gsub("[^%w_%-]", ""):sub(1, 40) end
+    return out
+end
+
+function Li.Export(l)
+    local lines = { "Craftline list" }
+    local key = l.key or (l.id or ""):match("^I%-(.+)$")
+    if key then lines[#lines + 1] = "key: " .. key end
+    lines[#lines + 1] = "name: " .. (l.name or "")
+    if (l.note or "") ~= "" then lines[#lines + 1] = "note: " .. l.note end
+    if l.per == "player" then lines[#lines + 1] = "per: player" end
+    for _, e in ipairs(Li.Entries(l)) do
+        local note = (e.note or ""):gsub("[;|]", ",")
+        lines[#lines + 1] = e.id .. " " .. e.qty .. (note ~= "" and (" " .. note) or "")
+    end
+    return table.concat(lines, "\n")
+end
+
+-- Reads a list in text form. The same key (or, without one, the same name)
+-- updates that list: quantities and reasons are set, lines not in the text
+-- stay. Returns the list and how many lines were read, or nil and an error.
+function Li.Import(text)
+    db()
+    local t = Li.ParseText(text)
+    if #t.items == 0 then return nil, "empty" end
+    local l
+    if t.key and t.key ~= "" then
+        local id = "I-" .. t.key
+        l = ns.db.lists[id]
+        if not l then
+            l = { id = id, key = t.key, created = ns.Now(), entries = {} }
+            ns.db.lists[id] = l
+        end
+        l.del = nil
+    else
+        local name = (t.name or ""):lower()
+        for _, x in ipairs(Li.All()) do
+            if name ~= "" and (x.name or ""):lower() == name then l = x; break end
+        end
+        l = l or Li.New(t.name or ns.L.LIST_DEFAULT)
+    end
+    l.name = clean(t.name and t.name ~= "" and t.name or l.name or ns.L.LIST_DEFAULT, 60)
+    if t.note then l.note = clean(t.note, 120) end
+    -- a keyed text says it all; otherwise "per" only changes when given
+    if t.per or t.key then l.per = t.per end
+    touch(l)
+    l.entries = l.entries or {}
+    for _, it in ipairs(t.items) do
+        local qty = math.max(1, math.min(MAX_QTY, math.floor(it.qty or 1)))
+        local e = l.entries[it.id]
+        if not e or e.del or e.qty ~= qty or (e.note or "") ~= clean(it.note, 80) then
+            e = { qty = qty, note = clean(it.note, 80) }
+            l.entries[it.id] = e
+            touch(e)
+        end
+    end
+    return l, #t.items
+end
+
+-- Lists foreverline.de put into ForeverlineData (from the Discord bot or the
+-- web page): each one is read once per version.
+--   ForeverlineData.craftline.lists = { { key = "t05", v = 3, text = "…" }, … }
+function Li.ImportForeverline()
+    db()
+    local fd = _G.ForeverlineData
+    local lists = type(fd) == "table" and type(fd.craftline) == "table" and fd.craftline.lists
+    if type(lists) ~= "table" then return {} end
+    ns.db.flImported = type(ns.db.flImported) == "table" and ns.db.flImported or {}
+    local done = {}
+    for _, x in ipairs(lists) do
+        if type(x) == "table" and type(x.text) == "string" then
+            local key = tostring(x.key or "")
+            local v = tostring(x.v or "")
+            if ns.db.flImported[key] ~= v then
+                local text = x.text
+                if key ~= "" and not text:find("key:") then text = "key: " .. key .. "\n" .. text end
+                local l = Li.Import(text)
+                if l then done[#done + 1] = l end
+                ns.db.flImported[key] = v
+            end
+        end
+    end
+    return done
 end
 
 -- ---------------------------------------------------------------------------

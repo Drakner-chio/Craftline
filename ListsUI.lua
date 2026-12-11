@@ -18,7 +18,7 @@ local COLS = {
     { 590, 68, "RIGHT" },   -- the rest costs
 }
 local LIST_COLS = { { 8, 128, "LEFT" }, { 138, 56, "RIGHT" } }
-local ROWS = 12
+local ROWS = 11
 
 local page   -- the page frame
 local function L() return ns.L end
@@ -39,6 +39,25 @@ local function chooseList(id)
     ns.db.listSel = id
     if page then page.sel = nil end
     UI.Render()
+end
+
+-- players to tick on a per-player list: everyone Craftline knows (you
+-- first), and anyone already ticked
+function LU.Players(l)
+    local seen, out = {}, {}
+    local function add(acc)
+        if type(acc) == "string" and acc ~= "" and not seen[acc] then seen[acc] = true; out[#out + 1] = acc end
+    end
+    for _, acc in ipairs(ns.Data.Accounts()) do add(acc) end
+    for acc in pairs(ns.db.accounts or {}) do add(acc) end
+    for acc in pairs(l and l.members or {}) do add(acc) end
+    add(ns.db.account)
+    table.sort(out, function(a, b)
+        if a == ns.db.account then return true end
+        if b == ns.db.account then return false end
+        return ns.Data.AccountName(a):lower() < ns.Data.AccountName(b):lower()
+    end)
+    return out
 end
 
 -- cheapest way to one piece: buy it, or have it crafted from bought mats
@@ -181,6 +200,65 @@ function LU.PickList(owner, onPick)
 end
 
 -- ---------------------------------------------------------------------------
+-- Import / share as text
+-- ---------------------------------------------------------------------------
+local textWin
+function LU.TextWindow(text)
+    local T, C, Lx = ns.Theme, ns.Theme.C, ns.L
+    if not textWin then
+        textWin = T.Window(480, 360, "listTextPos", "FULLSCREEN_DIALOG", "CraftlineListText")
+        textWin:SetSubtitle(Lx.LIST_TEXT_TITLE)
+        UI.EscClose(textWin)
+        local hint = T.Text(textWin, Lx.LIST_TEXT_HINT, 11, C.muted)
+        hint:SetPoint("TOPLEFT", 12, -36)
+        hint:SetWidth(456)
+        hint:SetWordWrap(true)
+        local back = CreateFrame("Frame", nil, textWin)
+        back:SetPoint("TOPLEFT", 12, -76)
+        back:SetPoint("BOTTOMRIGHT", -12, 44)
+        T.Fill(back, "card")
+        T.Border(back, "line")
+        local scroll = CreateFrame("ScrollFrame", nil, back, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 6, -6)
+        scroll:SetPoint("BOTTOMRIGHT", -26, 6)
+        local box = CreateFrame("EditBox", nil, scroll)
+        box:SetMultiLine(true)
+        box:SetAutoFocus(false)
+        box:SetFontObject("ChatFontNormal")
+        box:SetWidth(420)
+        box:SetMaxLetters(0)
+        box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        scroll:SetScrollChild(box)
+        back:EnableMouse(true)
+        back:SetScript("OnMouseDown", function() box:SetFocus() end)
+        textWin.box = box
+        local import = T.FlatButton(textWin, Lx.LIST_IMPORT, 140, 24)
+        import:SetPrimary(true)
+        import:SetPoint("BOTTOMRIGHT", -12, 12)
+        import:SetScript("OnClick", function()
+            local l, n = ns.Lists.Import(box:GetText() or "")
+            if l then
+                ns.Lists.Commit(l)
+                ns.db.listSel = l.id
+                ns.Print(string.format(Lx.LIST_IMPORTED, n, l.name))
+                textWin:Hide()
+                UI.Show("lists")
+            else
+                ns.Print(Lx.LIST_IMPORT_EMPTY)
+            end
+        end)
+        local clear = T.FlatButton(textWin, Lx.LIST_CLEAR, 90, 24)
+        clear:SetPoint("RIGHT", import, "LEFT", -6, 0)
+        clear:SetScript("OnClick", function() box:SetText(""); box:SetFocus() end)
+    end
+    textWin.box:SetText(text or "")
+    textWin:RestorePosition("CENTER", 0, 0)
+    textWin:Show()
+    if text and text ~= "" then textWin.box:HighlightText() end
+    textWin.box:SetFocus()
+end
+
+-- ---------------------------------------------------------------------------
 -- Page
 -- ---------------------------------------------------------------------------
 local function rowTip(owner, e)
@@ -282,8 +360,15 @@ local function build(p)
             chooseList(l.id)
         end)
     end)
-    p.help = T.Text(p, Lx.LIST_HELP, 11, C.muted)
-    p.help:SetPoint("TOPLEFT", 12, -394)
+    p.textBtn = T.FlatButton(p, Lx.LIST_TEXT_BTN, 200, 22)
+    p.textBtn:SetPoint("TOPLEFT", 10, -388)
+    p.textBtn.tip = Lx.LIST_TEXT_TIP
+    p.textBtn:SetScript("OnClick", function()
+        local l = LU.Current()
+        LU.TextWindow(l and ns.Lists.Export(l) or "")
+    end)
+    p.help = T.Text(p, Lx.LIST_HELP, 10, C.muted)
+    p.help:SetPoint("TOPLEFT", 12, -416)
     p.help:SetWidth(196)
     p.help:SetWordWrap(true)
 
@@ -338,9 +423,28 @@ local function build(p)
         end)
     end)
 
+    -- per player: who needs it
+    p.per = T.FlatButton(p, "", 132, 22)
+    p.per:SetPoint("TOPLEFT", X - 2, -52)
+    p.per.tip = Lx.LIST_PER_TIP
+    p.per:SetScript("OnClick", function()
+        local l = LU.Current()
+        if l then ns.Lists.Commit(ns.Lists.SetPerPlayer(l.id, l.per ~= "player")) end
+    end)
+    p.memberButtons = {}
+    for i = 1, 6 do
+        local b = T.FlatButton(p, "", 84, 22)
+        b:SetPoint("TOPLEFT", X + 136 + (i - 1) * 88, -52)
+        b:SetScript("OnClick", function(self)
+            local l = LU.Current()
+            if l and self.acc then ns.Lists.Commit(ns.Lists.SetMember(l.id, self.acc, not self.on)) end
+        end)
+        p.memberButtons[i] = b
+    end
+
     -- add box: name, link or item ID, with suggestions
     p.add = UI.Input(p, 300, Lx.LIST_ADD_HINT)
-    p.add:SetPoint("TOPLEFT", X - 2, -54)
+    p.add:SetPoint("TOPLEFT", X - 2, -80)
     p.qty = UI.Input(p, 54, Lx.LIST_QTY_HINT)
     p.qty:SetPoint("LEFT", p.add, "RIGHT", 6, 0)
     if p.qty.SetNumeric then p.qty:SetNumeric(true) end
@@ -368,13 +472,13 @@ local function build(p)
 
     local head = UI.Header(p, COLS, { Lx.COL_ITEM, Lx.LIST_COL_HAVE, Lx.LIST_REASON, Lx.LIST_COL_AH,
         Lx.LIST_COL_CRAFT, Lx.LIST_COL_REST })
-    head:SetPoint("TOPLEFT", X - 4, -88)
+    head:SetPoint("TOPLEFT", X - 4, -112)
     head:SetWidth(660)
     p.rows = UI.List(p, COLS, ROWS, true)
     p.rows:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
     p.rows:SetSize(660, ROWS * UI.ROW_H)
     p.empty = T.Text(p, "", 13, C.muted)
-    p.empty:SetPoint("TOPLEFT", X, -118)
+    p.empty:SetPoint("TOPLEFT", X, -140)
     p.empty:SetWidth(640)
     p.empty:SetWordWrap(true)
 
@@ -433,7 +537,8 @@ local function build(p)
         local key = item and ns.Lists.CraftKey(item)
         if not key then return end
         local _, total = ns.Lists.Have(item)
-        ns.Shop.Open(key, math.max(1, math.min(200, e.qty - total)))
+        local need = ns.Lists.Need(LU.Current(), e)
+        ns.Shop.Open(key, math.max(1, math.min(200, need - total)))
     end)
     p.toShop = T.FlatButton(box, Lx.LIST_IN_SHOP, 110, 22)
     p.toShop:SetPoint("RIGHT", p.order, "LEFT", -6, 0)
@@ -473,7 +578,8 @@ local function render(p)
     p.lists:SetData(rows, true)
 
     local has = current ~= nil
-    for _, w in ipairs({ p.rename, p.reason, p.delete, p.add, p.qty, p.addBtn }) do w:SetShown(has) end
+    for _, w in ipairs({ p.rename, p.reason, p.delete, p.add, p.qty, p.addBtn, p.per }) do w:SetShown(has) end
+    for _, b in ipairs(p.memberButtons) do b:Hide() end
     p.delete:SetText(has and p.delete.armed == current.id and Lx.CLICK_AGAIN or Lx.LIST_DELETE)
     if not has then
         p.name:SetText(Lx.TAB_LISTS)
@@ -485,6 +591,21 @@ local function render(p)
         p.sum:SetText("")
         return
     end
+    -- who needs it (per-player lists)
+    local perPlayer = current.per == "player"
+    p.per:SetText(perPlayer and Lx.LIST_PER_ON or Lx.LIST_PER_OFF)
+    p.per:SetPrimary(perPlayer)
+    if perPlayer then
+        for i, acc in ipairs(LU.Players(current)) do
+            local b = p.memberButtons[i]
+            if not b then break end
+            local m = current.members and current.members[acc]
+            b.acc, b.on = acc, (m and m.on) and true or false
+            b:SetText(ns.Data.AccountName(acc))
+            b:SetPrimary(b.on)
+            b:Show()
+        end
+    end
     p.name:SetText(current.name)
     p.note:SetText((current.note or "") ~= "" and (Lx.LIST_REASON .. ": " .. current.note) or
         string.format(Lx.LIST_BY, ns.Data.AccountName(current.by)))
@@ -495,7 +616,8 @@ local function render(p)
     for _, e in ipairs(entries) do
         local name, q, icon = UI.ItemName(e.id)
         local _, have = ns.Lists.Have(e.id)
-        local rest = math.max(0, e.qty - have)
+        local need = ns.Lists.Need(current, e)
+        local rest = math.max(0, need - have)
         local done = rest == 0
         local each, how, craft, key = bestPrice(e.id)
         local restCost = rest > 0 and each and each * rest or nil
@@ -509,8 +631,9 @@ local function render(p)
             craftCell = (craft and money(craft) or "?") .. "  |cff9aa0aa" .. string.format(Lx.LIST_N_CRAFTERS, n) .. "|r"
         end
         local ah = ns.Price.Auction(e.id)
-        local haveCell = (done and UI.Colored(have .. "/" .. e.qty, UI.S.green)) or
-            (have > 0 and (UI.Colored(tostring(have), UI.S.gold) .. "/" .. e.qty)) or ("0/" .. e.qty)
+        local haveCell = (done and UI.Colored(have .. "/" .. need, UI.S.green)) or
+            (have > 0 and (UI.Colored(tostring(have), UI.S.gold) .. "/" .. need)) or ("0/" .. need)
+        if perPlayer and need == 0 then haveCell = UI.Colored(have .. "/–", C.muted) end
         items[#items + 1] = {
             icon = icon,
             cells = {
@@ -538,6 +661,9 @@ local function render(p)
     if e then
         local name = UI.ItemName(item)
         local who = haveText(item)
+        if perPlayer then
+            name = name .. "  ·  " .. string.format(Lx.LIST_PER_LINE, e.qty, #ns.Lists.Members(current), ns.Lists.Need(current, e))
+        end
         p.who:SetText(UI.Colored(name .. "  ·  " .. Lx.LIST_WHO_HAS .. ": ", C.muted) ..
             (#who > 0 and table.concat(who, ", ") or Lx.LIST_NOBODY))
         local _, _, craft, key = bestPrice(item)
@@ -557,6 +683,8 @@ local function render(p)
     -- what the rest costs
     if #entries == 0 then
         p.sum:SetText("")
+    elseif perPlayer and #ns.Lists.Members(current) == 0 then
+        p.sum:SetText(UI.Colored(Lx.LIST_TICK_PLAYERS, UI.S.gold))
     elseif missingLines == 0 then
         p.sum:SetText(UI.Colored(Lx.LIST_ALL_DONE, UI.S.green))
     else

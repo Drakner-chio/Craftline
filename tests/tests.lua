@@ -893,6 +893,66 @@ test("collection lists sync: edits on different lines meet, who has what", funct
     STUB.bagsOf = nil
 end)
 
+test("collection lists as text, per player, foreverline.de import", function()
+    reset()
+    STUB.group = "PARTY"
+    local a = client("Drakner")
+    scanTailoring(a)
+    local b = client("Elara", nil, "MAGE")
+    STUB.party = { "Elara" }
+    fire(a, "PLAYER_ENTERING_WORLD"); fire(b, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+    local text = io.open(ROOT .. "/docs/lists/t05-teil-2-4.txt"):read("*a")
+    local l, n = as(a, a.ns.Lists.Import, text)
+    eq(n, 10)
+    eq(l.id, "I-t05"); eq(l.per, "player")
+    eq(l.entries[13423].qty, 10); eq(l.entries[13423].note, "Teil 2 - Alchemie")
+    -- nobody ticked yet: nothing needed
+    eq(as(a, a.ns.Lists.Need, l, l.entries[13423]), 0)
+    as(a, a.ns.Lists.Commit, as(a, a.ns.Lists.SetMember, l.id, a.db.account, true))
+    deliver({ a, b })
+    -- Elara ticks herself on her side at the same time as Drakner ticks Fluffy's account
+    STUB.clock = STUB.clock + 5
+    as(b, b.ns.Lists.SetMember, l.id, b.db.account, true)
+    as(a, a.ns.Lists.SetMember, l.id, "acc-fluffy", true)
+    as(a, a.ns.Sync.Hello, true); as(b, b.ns.Sync.Hello, true)
+    deliver({ a, b })
+    for _, c in ipairs({ a, b }) do
+        local x = c.db.lists["I-t05"]
+        eq(#as(c, c.ns.Lists.Members, x), 3, c.name .. " members")
+        eq(as(c, c.ns.Lists.Need, x, x.entries[13423]), 30, c.name .. " need")
+    end
+    -- the one-line form for chat, and export/import round trip
+    local one = as(a, a.ns.Lists.Export, l):gsub("\n", ";")
+    local t = as(a, a.ns.Lists.ParseText, one)
+    eq(#t.items, 10); eq(t.key, "t05"); eq(t.per, "player")
+    -- importing again with other numbers updates the same list
+    local l2 = as(a, a.ns.Lists.Import, "key: t05;name: T0.5;per: player;13423 12 mehr Öl")
+    eq(l2, l); eq(l.entries[13423].qty, 12); eq(l.entries[16006].qty, 1, "other lines stay")
+    -- garbage
+    eq(as(a, a.ns.Lists.Import, "hello world"), nil)
+    -- foreverline.de: ForeverlineData.craftline.lists, once per version
+    local c = client("Thorgar", nil, nil, { ForeverlineData = { craftline = { lists = {
+        { key = "fire", v = 1, text = "name: Feuerwiderstand\n7078 5 Essenz des Feuers" } } } } })
+    STUB.party = { "Elara", "Thorgar" }
+    fire(c, "PLAYER_ENTERING_WORLD")
+    local fl = c.db.lists["I-fire"]
+    assert(fl, "not taken over from ForeverlineData")
+    eq(fl.entries[7078].qty, 5)
+    as(c, c.ns.Lists.SetQty, "I-fire", 7078, 9)
+    fire(c, "PLAYER_ENTERING_WORLD")
+    eq(fl.entries[7078].qty, 9, "imported again although the version is the same")
+    deliver({ a, b, c })
+    assert(a.db.lists["I-fire"], "group lacks the list from foreverline.de")
+    -- the page with a per-player list and the text window
+    as(a, function()
+        a.db.listSel = "I-t05"
+        a.ns.UI.Show("lists")
+        a.ns.ListsUI.TextWindow(a.ns.Lists.Export(l))
+        a.ns.UI.Render()
+    end)
+end)
+
 test("collection lists page: add box, shift-click, shop button, order", function()
     reset()
     local hooks = {}

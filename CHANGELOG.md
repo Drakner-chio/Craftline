@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 – 2026-12-11
+
+- **Lists per player:** switch a collection list to *Per player* and tick everyone who needs the items – quantities are per player and the list adds them up (e.g. 10 Stonescale Oil x 3 players = 30). Ticks are shared with the group; two players ticking at the same time both count.
+- **Lists as text:** *Import / share as text* on the lists page. Paste a list to import it, or copy the chosen list to share it in Discord. One item per line: item ID, quantity, reason; a `key:` line makes the same list update instead of adding a new one.
+- **Lists from foreverline.de:** lists posted with the Discord bot or on the web page arrive through the Foreverline app (ForeverlineData) and show up in Craftline at login – and in everyone's Craftline through the group.
+
 ## 0.3.0 – 2026-12-11
 
 **Out of beta!** 🎉 Craftline is now a full release. Thanks to everyone in the group who tested the betas, crafted the first orders and found the bugs.
