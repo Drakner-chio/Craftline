@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.0-beta10 – 2026-12-11
+## 0.3.0 – 2026-12-11
+
+**Out of beta!** 🎉 Craftline is now a full release. Thanks to everyone in the group who tested the betas, crafted the first orders and found the bugs.
+
+What Craftline does, in one breath: a shop for your group's professions – every recipe you can craft together, with pictures, categories, filters and mat prices, a cart, orders with delivery status, stars and reviews, a sales page for crafters, alts remembered, and everything synced with whoever is in your group right now. New in this version:
 
 - **Collection lists** (new "Lists" link in the top bar): lists of what the group wants to gather, e.g. everything for the Tier 0.5 quest line. Several lists, each with a reason; every line has a quantity and its own reason.
   - **Who has what:** Craftline counts the listed items in bags and bank of all your characters and shares the totals, so everyone sees how many each player already owns and how far the list is.
