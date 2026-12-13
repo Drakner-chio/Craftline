@@ -9,15 +9,15 @@ local WU = {}
 ns.WritsUI = WU
 
 local COLS = {
-    { 30, 176, "LEFT" },    -- requested item
-    { 210, 40, "LEFT" },    -- rank
-    { 252, 96, "LEFT" },    -- profession, skill
-    { 352, 76, "RIGHT" },   -- writ price
-    { 432, 92, "RIGHT" },   -- item price (buy or craft)
-    { 528, 76, "RIGHT" },   -- together
-    { 610, 48, "RIGHT" },   -- status
+    { 30, 158, "LEFT" },    -- requested item
+    { 192, 40, "LEFT" },    -- rank
+    { 234, 90, "LEFT" },    -- profession, skill
+    { 328, 70, "RIGHT" },   -- writ price
+    { 402, 84, "RIGHT" },   -- item price (buy or craft)
+    { 490, 70, "RIGHT" },   -- together
+    { 566, 92, "RIGHT" },   -- done today / owned
 }
-local ROWS = 14
+local ROWS = 13
 
 WU.filter = { sort = "zone" }
 local page
@@ -66,14 +66,16 @@ local function build(p)
     p.mine = button(function() f.mine = not f.mine or nil end)
     p.mine.tip = Lx.WRIT_F_MINE_TIP
     p.done = button(function() f.hideDone = not f.hideDone or nil end)
+    p.owned = button(function() f.hideOwned = not f.hideOwned or nil end)
+    p.owned.tip = Lx.WRIT_F_HIDE_OWNED_TIP
     p.sort = button(function() f.sort = f.sort == "zone" and "total" or "zone" end)
 
     local cap = T.Caption(p, Lx.WRIT_ZONES)
     if not cap then cap = T.Text(p, Lx.WRIT_ZONES, 11, C.muted) end
     cap:SetPoint("TOPLEFT", 14, y - 6)
-    p.zones = UI.List(p, { { 8, 150, "LEFT" }, { 160, 34, "RIGHT" } }, 11)
+    p.zones = UI.List(p, { { 8, 150, "LEFT" }, { 160, 34, "RIGHT" } }, 10)
     p.zones:SetPoint("TOPLEFT", 10, y - 22)
-    p.zones:SetSize(200, 11 * UI.ROW_H)
+    p.zones:SetSize(200, 10 * UI.ROW_H)
 
     local divider = p:CreateTexture(nil, "ARTWORK")
     divider:SetPoint("TOPLEFT", 218, -10)
@@ -101,8 +103,8 @@ local function build(p)
 
     -- the chosen writ
     local box = CreateFrame("Frame", nil, p)
-    box:SetPoint("TOPLEFT", X - 4, -386)
-    box:SetSize(660, 82)
+    box:SetPoint("TOPLEFT", X - 4, -364)
+    box:SetSize(660, 104)
     T.Fill(box, "card")
     T.Border(box, "line")
     p.box = box
@@ -110,9 +112,12 @@ local function build(p)
     p.line1:SetPoint("TOPLEFT", 10, -8)
     p.line1:SetWidth(640)
     p.line2 = T.Text(box, "", 11)
-    p.line2:SetPoint("TOPLEFT", 10, -24)
+    p.line2:SetPoint("TOPLEFT", 10, -22)
     p.line2:SetWidth(640)
-    for _, fs in ipairs({ p.line1, p.line2 }) do if fs.SetWordWrap then fs:SetWordWrap(false) end end
+    p.line3 = T.Text(box, "", 11)
+    p.line3:SetPoint("TOPLEFT", 10, -36)
+    p.line3:SetWidth(640)
+    for _, fs in ipairs({ p.line1, p.line2, p.line3 }) do if fs.SetWordWrap then fs:SetWordWrap(false) end end
     local function btn(label, w, fn)
         local b = T.FlatButton(box, label, w, 22)
         b:SetScript("OnClick", function() if p.sel then fn(p.sel) end end)
@@ -177,6 +182,8 @@ local function render(p)
     p.mine:SetPrimary(f.mine == true)
     p.done:SetText(Lx.WRIT_F_HIDE_DONE)
     p.done:SetPrimary(f.hideDone == true)
+    p.owned:SetText(Lx.WRIT_F_HIDE_OWNED)
+    p.owned:SetPrimary(f.hideOwned == true)
     p.sort:SetText(f.sort == "total" and Lx.WRIT_SORT_TOTAL or Lx.WRIT_SORT_ZONE)
 
     -- zones
@@ -212,12 +219,19 @@ local function render(p)
             zoneRow.cells[6] = UI.Colored(short(zoneRow.total), C.muted)
         end
         local name, q, icon = UI.ItemName(info.item)
-        local writs, onQuest, items = ns.Writs.Have(w)
-        local today = ns.Writs.DoneToday(w)
-        local status = today and "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" or
-            ((writs > 0 or onQuest) and UI.Colored(Lx.WRIT_HAVE, UI.S.gold) or "")
+        local st = ns.Writs.Status(w)
+        local today = st.doneMe
+        local parts = {}
+        if today then
+            parts[#parts + 1] = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" .. UI.Colored(Lx.WRIT_TODAY, UI.S.green)
+        elseif #st.done > 0 then
+            parts[#parts + 1] = UI.Colored(Lx.WRIT_TODAY_ALT, C.muted)
+        end
+        local owned = 0
+        for _, o in ipairs(st.own) do owned = owned + o.n end
+        if owned > 0 then parts[#parts + 1] = UI.Colored(string.format(Lx.WRIT_OWNED, owned), UI.S.gold) end
+        local status = table.concat(parts, " ")
         if today then done = done + 1 end
-        if items >= info.count and info.count > 0 and not today then status = status .. UI.Colored(" +", UI.S.green) end
         rows[#rows + 1] = {
             icon = icon,
             cells = {
@@ -251,6 +265,7 @@ local function render(p)
     if w then
         local info, place = ns.Writs.Info(w), ns.Writs.Place(w)
         local writs, onQuest, items = ns.Writs.Have(w)
+        local st = ns.Writs.Status(w)
         p.line1:SetText(UI.Colored(Lx.WRIT_CUSTOMER .. ": ", C.muted) ..
             (place and ((place.npc or "?") .. ", " .. place.zone ..
                 ((place.x and place.y) and string.format(" (%.1f, %.1f)", place.x, place.y) or "") ..
@@ -262,8 +277,14 @@ local function render(p)
         if key then
             for _, cr in ipairs(ns.Data.Crafters(key)) do crafters[#crafters + 1] = ns.Bare(cr.char) end
         end
-        p.line2:SetText(UI.Colored(Lx.WRIT_IN_BAGS .. ": ", C.muted) ..
-            string.format(Lx.WRIT_BAGS, writs, items, info.count) .. (onQuest and ("  ·  " .. Lx.WRIT_ON_QUEST) or "") ..
+        local own = {}
+        for _, o in ipairs(st.own) do own[#own + 1] = o.name .. " " .. o.n end
+        p.line2:SetText(UI.Colored(Lx.WRIT_DONE_TODAY .. ": ", C.muted) ..
+            (#st.done > 0 and UI.Colored(table.concat(st.done, ", "), UI.S.green) or Lx.WRIT_NOBODY_YET) ..
+            "  ·  " .. UI.Colored(Lx.WRIT_OWNED_BY .. ": ", C.muted) ..
+            (#own > 0 and table.concat(own, ", ") or "–") .. (onQuest and ("  ·  " .. Lx.WRIT_ON_QUEST) or "") ..
+            (st.times > 0 and ("  ·  " .. string.format(Lx.WRIT_TIMES, st.times)) or ""))
+        p.line3:SetText(UI.Colored(Lx.WRIT_ITEM_BAGS .. ": ", C.muted) .. items .. "/" .. info.count ..
             "  ·  " .. UI.Colored(Lx.LIST_CRAFTED_BY .. ": ", C.muted) ..
             (#crafters > 0 and table.concat(crafters, ", ") or Lx.WRIT_NOBODY))
         p.waypoint:SetUsable(place ~= nil and place.x ~= nil)
@@ -271,6 +292,7 @@ local function render(p)
     else
         p.line1:SetText(UI.Colored(Lx.WRIT_PICK, C.muted))
         p.line2:SetText("")
+        p.line3:SetText("")
         p.order:Hide()
     end
 

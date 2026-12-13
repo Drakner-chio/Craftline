@@ -7,6 +7,11 @@ local _, ns = ...
 --   * quest accepted -> the map marker of the quest (C_QuestLog.GetNextWaypoint)
 --   * quest handed in -> where the player stood and whom they talked to
 -- Learned places: CraftlineDB.writZones[writ] = { m, x, y, npc, t }
+--
+-- So nobody buys a writ twice, Craftline keeps per own character (all
+-- characters of this account):
+--   CraftlineDB.writsOwn[char]  = { [writ] = count }   bags + bank, quest accepted = 1
+--   CraftlineDB.writsDone[char] = { [writ] = { reset = time of the next daily reset, n = handed in so far } }
 local W = {}
 ns.Writs = W
 
@@ -15,6 +20,11 @@ W.RANKS = { "J", "E", "A" }
 W.PROFS = { "alchemy", "blacksmithing", "engineering", "leatherworking", "tailoring" }
 
 local function data(w) return ns.WritData[w] end
+
+local function contains(t, v)
+    for _, x in ipairs(t) do if x == v then return true end end
+    return false
+end
 
 function W.QuestOf(w) return w - W.QUEST_OFFSET end
 function W.WritOfQuest(q)
@@ -95,6 +105,80 @@ function W.DoneToday(w)
     return q and ns.Call(q, W.QuestOf(w)) == true or false
 end
 
+-- ---------------------------------------------------------------------------
+-- Done and owned, for every own character
+-- ---------------------------------------------------------------------------
+local function store(name)
+    ns.db[name] = type(ns.db[name]) == "table" and ns.db[name] or {}
+    return ns.db[name]
+end
+
+-- when today's dailies reset
+function W.ResetAt()
+    local f = _G.C_DateAndTime and _G.C_DateAndTime.GetSecondsUntilDailyReset
+    local secs = f and tonumber(ns.Call(f))
+    return ns.Now() + (secs and secs > 0 and secs or 86400)
+end
+
+-- counts this character's writs (bags + bank, accepted quests); true if changed
+function W.ScanOwn()
+    if not ns.db then return false end
+    local me = ns.Me()
+    if not me then return false end
+    local own, onQuest = {}, _G.C_QuestLog and _G.C_QuestLog.IsOnQuest
+    for w in pairs(ns.WritData) do
+        local n = ns.ItemCount(w)
+        if n == 0 and onQuest and ns.Call(onQuest, W.QuestOf(w)) == true then n = 1 end
+        if n > 0 then own[w] = n end
+    end
+    local all = store("writsOwn")
+    local old, same = all[me] or {}, true
+    for w, n in pairs(own) do if old[w] ~= n then same = false end end
+    for w in pairs(old) do if not own[w] then same = false end end
+    all[me] = own
+    return not same
+end
+
+local scanPending = false
+function W.ScanSoon()
+    if scanPending then return end
+    scanPending = true
+    local function run()
+        scanPending = false
+        if W.ScanOwn() then ns.UI.RenderSoon() end
+    end
+    if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(2, run) else run() end
+end
+
+-- Who has it and who handed it in today, over all own characters:
+-- { doneMe, done = { names }, ownMe, own = { { name, n } }, times }
+function W.Status(w)
+    local me, now = ns.Me(), ns.Now()
+    local s = { doneMe = W.DoneToday(w), done = {}, ownMe = 0, own = {}, times = 0 }
+    for char, list in pairs(store("writsDone")) do
+        local d = list[w]
+        if d then
+            s.times = s.times + (d.n or 0)
+            local today = (char == me) and s.doneMe or ((d.reset or 0) > now)
+            if today then s.done[#s.done + 1] = ns.Bare(char) end
+        end
+    end
+    if s.doneMe and not contains(s.done, ns.Bare(me)) then table.insert(s.done, 1, ns.Bare(me)) end
+    for char, list in pairs(store("writsOwn")) do
+        local n = list[w]
+        if n and n > 0 then
+            if char == me then s.ownMe = n end
+            s.own[#s.own + 1] = { name = ns.Bare(char), n = n, me = char == me }
+        end
+    end
+    table.sort(s.own, function(a, b)
+        if a.me ~= b.me then return a.me end
+        return a.name < b.name
+    end)
+    table.sort(s.done)
+    return s
+end
+
 -- writ in the bags / quest accepted / requested items in the bags
 function W.Have(w)
     local info = W.Info(w)
@@ -122,6 +206,7 @@ function W.List(filter)
             if writs == 0 and not onQuest then ok = false end
         end
         if ok and filter.hideDone and W.DoneToday(w) then ok = false end
+        if ok and filter.hideOwned and #W.Status(w).own > 0 then ok = false end
         if ok then out[#out + 1] = w end
     end
     local zone, cost, names = {}, {}, {}
@@ -204,6 +289,14 @@ end
 function W.OnTurnedIn(questID)
     local w = W.WritOfQuest(questID)
     if not w then return false end
+    local me = ns.Me()
+    if me then
+        local done = store("writsDone")
+        done[me] = done[me] or {}
+        local old = done[me][w]
+        done[me][w] = { reset = W.ResetAt(), n = (old and old.n or 0) + 1 }
+        W.ScanSoon()
+    end
     local m = _G.C_Map and _G.C_Map.GetBestMapForUnit and ns.Call(_G.C_Map.GetBestMapForUnit, "player")
     if not m then return false end
     local x, y
@@ -245,4 +338,53 @@ function W.ItemIds()
         ids[d[1]] = true
     end
     return ids
+end
+
+-- ---------------------------------------------------------------------------
+-- Tooltip of a writ (auction house, bags, chat): handed in today? owned?
+-- ---------------------------------------------------------------------------
+function W.TooltipLines(w)
+    if not (w and ns.WritData[w]) then return nil end
+    local Lx, s = ns.L, W.Status(w)
+    local lines = {}
+    if #s.done > 0 then
+        lines[#lines + 1] = { "|cffff6060" .. string.format(Lx.WRIT_TIP_DONE, table.concat(s.done, ", ")) .. "|r" }
+    else
+        lines[#lines + 1] = { "|cff60ff60" .. Lx.WRIT_TIP_FREE .. "|r" }
+    end
+    if #s.own > 0 then
+        local parts = {}
+        for _, o in ipairs(s.own) do parts[#parts + 1] = o.name .. " " .. o.n end
+        lines[#lines + 1] = { "|cffffd200" .. string.format(Lx.WRIT_TIP_OWN, table.concat(parts, ", ")) .. "|r" }
+    end
+    local p = W.Place(w)
+    if p then lines[#lines + 1] = { "|cff9aa0aa" .. string.format(Lx.WRIT_TIP_WHERE, p.npc or "?", p.zone) .. "|r" } end
+    return lines
+end
+
+local hooked = false
+function W.HookTooltip()
+    if hooked then return end
+    local function add(tip, id)
+        local lines = W.TooltipLines(tonumber(id))
+        if not lines then return end
+        tip:AddLine("Craftline", 0.31, 0.76, 0.97)
+        for _, l in ipairs(lines) do tip:AddLine(l[1], 1, 1, 1, true) end
+        if tip.Show then tip:Show() end
+    end
+    local proc = _G.TooltipDataProcessor
+    local enum = _G.Enum and _G.Enum.TooltipDataType
+    if proc and proc.AddTooltipPostCall and enum and enum.Item then
+        proc.AddTooltipPostCall(enum.Item, function(tip, data)
+            if type(data) == "table" and data.id then add(tip, data.id) end
+        end)
+        hooked = true
+    elseif _G.GameTooltip and _G.GameTooltip.HookScript then
+        _G.GameTooltip:HookScript("OnTooltipSetItem", function(tip)
+            local _, link = tip:GetItem()
+            local id = link and link:match("item:(%d+)")
+            if id then add(tip, id) end
+        end)
+        hooked = true
+    end
 end

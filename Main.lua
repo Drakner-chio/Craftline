@@ -75,6 +75,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Sync.OnChange(onSync)
         ns.UpdateMinimapButton()
         ns.Options.Register()
+        ns.Writs.HookTooltip()
         -- shift-click on items while the shop is open fills its search
         if _G.hooksecurefunc and type(_G.ChatEdit_InsertLink) == "function" then
             _G.hooksecurefunc("ChatEdit_InsertLink", function(link)
@@ -103,6 +104,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
             ns.Print(string.format(L.LIST_FROM_WEB, l.name))
         end
         ns.Lists.CountSoon()
+        ns.Writs.ScanSoon()
         -- the first roster check after a login or /reload says hello to the group
         ns.Sync.Roster()
     elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
@@ -120,11 +122,13 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- (questID) in the modern client, (logIndex, questID) in the classic one
         local questID = tonumber(arg2) or tonumber(arg1) or 0
         if ns.Writs.OnAccepted(questID) then ns.UI.RenderSoon() end
+        if ns.Writs.WritOfQuest(questID) then ns.Writs.ScanSoon() end
     elseif event == "QUEST_TURNED_IN" then
         -- writs: remember where the customer stands
         if ns.Writs.OnTurnedIn(tonumber(arg1) or 0) then ns.UI.RenderSoon() end
     elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
         ns.Lists.CountSoon()
+        ns.Writs.ScanSoon()
     elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
         -- vendor prices for mats, also without an auction addon
         if ns.Price.RecordMerchant() > 0 then ns.UI.RenderSoon() end
@@ -132,7 +136,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- last price snapshot before SavedVariables are written
         ns.Snapshot.Update(true)
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "BAG_UPDATE_DELAYED" then
-        if event == "BAG_UPDATE_DELAYED" then ns.Lists.CountSoon() end
+        if event == "BAG_UPDATE_DELAYED" then ns.Lists.CountSoon(); ns.Writs.ScanSoon() end
         if event == "GET_ITEM_INFO_RECEIVED" and ns.Num(arg1) then ns.Snapshot.FillName(arg1) end
         ns.UI.RenderSoon()
         if ns.Shop.ProductShown() then ns.Shop.RenderProduct(true) end

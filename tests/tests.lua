@@ -1090,6 +1090,60 @@ test("craftsman's writs: data, prices, places learned in the game, page", functi
     eq(c.db.writZones[264043].m, 1445)
 end)
 
+test("craftsman's writs: done today and owned, over all own characters", function()
+    reset()
+    local done, tipHook = {}, nil
+    local env = {
+        C_QuestLog = { IsQuestFlaggedCompleted = function(q) return done[q] == true end,
+            IsOnQuest = function(q) return q == 94220 end },
+        C_DateAndTime = { GetSecondsUntilDailyReset = function() return 3600 end },
+        C_Map = { GetBestMapForUnit = function() return 1442 end },
+        TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) tipHook = fn end },
+        Enum = { TooltipDataType = { Item = 0 } },
+    }
+    local c = client("Drakner", nil, nil, env)
+    scanTailoring(c)
+    local Wr = c.ns.Writs
+    as(c, function()
+        -- Drakner has two Heavy Quiver writs and accepted the Pearl-Handled Dagger one
+        STUB.bags = { [264043] = 2 }
+        eq(Wr.ScanOwn(), true)
+        eq(Wr.ScanOwn(), false)
+        local me = c.ns.Me()
+        eq(c.db.writsOwn[me][264043], 2)
+        eq(c.db.writsOwn[me][264020], 1, "accepted quest counts")
+        -- a twink of the same account: what it had at its last login
+        c.db.writsOwn["Drakbank"] = { [264050] = 1 }
+        c.db.writsDone["Drakbank"] = { [264050] = { reset = STUB.clock + 100, n = 3 },
+            [264052] = { reset = STUB.clock - 100, n = 1 } }   -- yesterday: free again
+        local s = Wr.Status(264050)
+        eq(#s.own, 1); eq(s.own[1].name, "Drakbank"); eq(s.done[1], "Drakbank"); eq(s.times, 3)
+        eq(#Wr.Status(264052).done, 0, "done yesterday is free today")
+        -- handing in: done today, counted
+        Wr.OnTurnedIn(94243)
+        done[94243] = true
+        local h = Wr.Status(264043)
+        eq(h.doneMe, true); eq(h.done[1], "Drakner"); eq(h.times, 1)
+        eq(c.db.writsDone[me][264043].reset, STUB.clock + 3600)
+        -- filter: hide what I have
+        local all = #Wr.List({ rank = "J" })
+        eq(#Wr.List({ rank = "J", hideOwned = true }), all - 3)   -- quiver, dagger, the twink's silk pack
+        -- tooltip lines
+        local lines = Wr.TooltipLines(264050)
+        assert(lines[1][1]:find("Drakbank"), "tooltip lacks who handed it in")
+        assert(lines[2][1]:find("Drakbank 1"), "tooltip lacks who owns it")
+        eq(Wr.TooltipLines(4245), nil, "not a writ")
+        c.ns.UI.Show("writs")
+        c.ns.WritsUI.filter.hideOwned = true
+        c.ns.UI.Render()
+    end)
+    -- the tooltip hook
+    assert(tipHook, "tooltip not hooked")
+    local added = {}
+    tipHook({ AddLine = function(_, text) added[#added + 1] = text end }, { id = 264050 })
+    eq(added[1], "Craftline")
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

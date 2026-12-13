@@ -7,6 +7,7 @@
   - **Does it pay?** Auction price of the writ, of the wanted item, and of its mats if someone in the group can craft it (* = crafting is cheaper), the two together, and a total per zone. Or sort by cheapest.
   - Filters: rank, profession, only what the group can craft, only writs you have (bags or accepted quest), hide writs already handed in today.
   - Per writ: who can craft the item, what you have in your bags, a **map pin** for the customer (TomTom if installed), put the item on a collection list, show it in the shop, order it from a crafter.
+  - **No writ twice:** Craftline remembers which writs each of your characters handed in today and which ones they already own (bags, bank or accepted quest). The list shows "today", "alt today" and "have 2"; a filter hides everything you already have. The tooltip of every writ – also in the auction house – says whether it was handed in today, who owns it already and where the customer is.
   - Customers that are not known yet are **learned in the game**: when you accept a writ (quest marker) or hand it in (where you stand).
   - Writs and their items are part of the price snapshot for foreverline.de.
 
