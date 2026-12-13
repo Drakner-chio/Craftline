@@ -1059,7 +1059,7 @@ test("craftsman's writs: data, prices, places learned in the game, page", functi
         eq(#Wr.List({ craftable = true }) >= 1, true)
         -- daily: handed in today, mine
         done[94250] = true
-        eq(Wr.DoneToday(264050), true)
+        eq(Wr.Done(264050), true)
         eq(#Wr.List({ zone = "m1431", hideDone = true }), 4)
         STUB.bags = { [264043] = 1 }
         eq(#Wr.List({ mine = true }), 1)
@@ -1090,13 +1090,12 @@ test("craftsman's writs: data, prices, places learned in the game, page", functi
     eq(c.db.writZones[264043].m, 1445)
 end)
 
-test("craftsman's writs: done today and owned, over all own characters", function()
+test("craftsman's writs: completed once per character, owned, over all own characters", function()
     reset()
-    local done, tipHook = {}, nil
+    local done, tipHook = { [94252] = true }, nil       -- Red Woolen Boots done earlier
     local env = {
         C_QuestLog = { IsQuestFlaggedCompleted = function(q) return done[q] == true end,
             IsOnQuest = function(q) return q == 94220 end },
-        C_DateAndTime = { GetSecondsUntilDailyReset = function() return 3600 end },
         C_Map = { GetBestMapForUnit = function() return 1442 end },
         TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) tipHook = fn end },
         Enum = { TooltipDataType = { Item = 0 } },
@@ -1112,27 +1111,35 @@ test("craftsman's writs: done today and owned, over all own characters", functio
         local me = c.ns.Me()
         eq(c.db.writsOwn[me][264043], 2)
         eq(c.db.writsOwn[me][264020], 1, "accepted quest counts")
-        -- a twink of the same account: what it had at its last login
+        assert(c.db.writsDone[me][264052], "completed writ not read from the game")
+        -- a twink of the same account: what it had and had done at its last login
         c.db.writsOwn["Drakbank"] = { [264050] = 1 }
-        c.db.writsDone["Drakbank"] = { [264050] = { reset = STUB.clock + 100, n = 3 },
-            [264052] = { reset = STUB.clock - 100, n = 1 } }   -- yesterday: free again
+        c.db.writsDone["Drakbank"] = { [264050] = 1700000000 }
         local s = Wr.Status(264050)
-        eq(#s.own, 1); eq(s.own[1].name, "Drakbank"); eq(s.done[1], "Drakbank"); eq(s.times, 3)
-        eq(#Wr.Status(264052).done, 0, "done yesterday is free today")
-        -- handing in: done today, counted
+        eq(#s.own, 1); eq(s.own[1].name, "Drakbank")
+        eq(s.done[1], "Drakbank"); eq(s.open[1], "Drakner")
+        -- handing in: completed for good
         Wr.OnTurnedIn(94243)
         done[94243] = true
         local h = Wr.Status(264043)
-        eq(h.doneMe, true); eq(h.done[1], "Drakner"); eq(h.times, 1)
-        eq(c.db.writsDone[me][264043].reset, STUB.clock + 3600)
+        eq(h.doneMe, true); eq(h.done[1], "Drakner"); eq(h.open[1], "Drakbank")
+        assert(c.db.writsDone[me][264043], "hand-in not stored")
+        -- both characters done: no use any more
+        c.db.writsDone["Drakbank"][264043] = 1700000000
+        eq(#Wr.Status(264043).open, 0)
+        local tip = Wr.TooltipLines(264043)
+        eq(#tip >= 2, true)
         -- filter: hide what I have
         local all = #Wr.List({ rank = "J" })
         eq(#Wr.List({ rank = "J", hideOwned = true }), all - 3)   -- quiver, dagger, the twink's silk pack
+        eq(#Wr.List({ rank = "J", hideDone = true }), all - 2)    -- boots, quiver (this character)
         -- tooltip lines
         local lines = Wr.TooltipLines(264050)
-        assert(lines[1][1]:find("Drakbank"), "tooltip lacks who handed it in")
-        assert(lines[2][1]:find("Drakbank 1"), "tooltip lacks who owns it")
+        assert(lines[1][1]:find("Drakbank"), "tooltip lacks who completed it")
+        assert(lines[2][1]:find("Drakner"), "tooltip lacks who can still use it")
+        assert(lines[3][1]:find("Drakbank 1"), "tooltip lacks who owns it")
         eq(Wr.TooltipLines(4245), nil, "not a writ")
+        eq(Wr.REP.A, 300)
         c.ns.UI.Show("writs")
         c.ns.WritsUI.filter.hideOwned = true
         c.ns.UI.Render()

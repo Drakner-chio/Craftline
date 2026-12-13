@@ -8,10 +8,12 @@ local _, ns = ...
 --   * quest handed in -> where the player stood and whom they talked to
 -- Learned places: CraftlineDB.writZones[writ] = { m, x, y, npc, t }
 --
--- So nobody buys a writ twice, Craftline keeps per own character (all
--- characters of this account):
+-- Since the hotfix of 8 Dec 2026 every writ can be completed once per
+-- character (no longer daily). So nobody buys a writ that is no use, Craftline
+-- keeps per own character (all characters of this account):
 --   CraftlineDB.writsOwn[char]  = { [writ] = count }   bags + bank, quest accepted = 1
---   CraftlineDB.writsDone[char] = { [writ] = { reset = time of the next daily reset, n = handed in so far } }
+--   CraftlineDB.writsDone[char] = { [writ] = time }    completed (read from the
+--                                                      game at every login, and at the hand-in)
 local W = {}
 ns.Writs = W
 
@@ -21,10 +23,9 @@ W.PROFS = { "alchemy", "blacksmithing", "engineering", "leatherworking", "tailor
 
 local function data(w) return ns.WritData[w] end
 
-local function contains(t, v)
-    for _, x in ipairs(t) do if x == v then return true end end
-    return false
-end
+-- reputation with the supply faction per writ (hotfix 8 Dec 2026)
+W.REP = { J = 175, E = 225, A = 300 }
+
 
 function W.QuestOf(w) return w - W.QUEST_OFFSET end
 function W.WritOfQuest(q)
@@ -99,8 +100,8 @@ function W.Cost(w)
     }
 end
 
--- handed in today (writs are daily quests)
-function W.DoneToday(w)
+-- completed by the character played now (one time only per character)
+function W.Done(w)
     local q = _G.C_QuestLog and _G.C_QuestLog.IsQuestFlaggedCompleted
     return q and ns.Call(q, W.QuestOf(w)) == true or false
 end
@@ -113,30 +114,44 @@ local function store(name)
     return ns.db[name]
 end
 
--- when today's dailies reset
-function W.ResetAt()
-    local f = _G.C_DateAndTime and _G.C_DateAndTime.GetSecondsUntilDailyReset
-    local secs = f and tonumber(ns.Call(f))
-    return ns.Now() + (secs and secs > 0 and secs or 86400)
-end
-
--- counts this character's writs (bags + bank, accepted quests); true if changed
+-- counts this character's writs (bags + bank, accepted quests) and reads
+-- which ones it has completed; true if anything changed
 function W.ScanOwn()
     if not ns.db then return false end
     local me = ns.Me()
     if not me then return false end
     local own, onQuest = {}, _G.C_QuestLog and _G.C_QuestLog.IsOnQuest
+    local doneAll = store("writsDone")
+    local done = type(doneAll[me]) == "table" and doneAll[me] or {}
+    doneAll[me] = done
+    local changed = false
     for w in pairs(ns.WritData) do
         local n = ns.ItemCount(w)
         if n == 0 and onQuest and ns.Call(onQuest, W.QuestOf(w)) == true then n = 1 end
         if n > 0 then own[w] = n end
+        if W.Done(w) and not done[w] then done[w] = ns.Now(); changed = true end
     end
     local all = store("writsOwn")
-    local old, same = all[me] or {}, true
-    for w, n in pairs(own) do if old[w] ~= n then same = false end end
-    for w in pairs(old) do if not own[w] then same = false end end
+    local old = all[me]
+    if not old then changed = true; old = {} end
+    for w, n in pairs(own) do if old[w] ~= n then changed = true end end
+    for w in pairs(old) do if not own[w] then changed = true end end
     all[me] = own
-    return not same
+    return changed
+end
+
+-- own characters Craftline has seen (all of this account)
+function W.Chars()
+    local seen, out = {}, {}
+    for _, name in ipairs({ "writsOwn", "writsDone" }) do
+        for char in pairs(store(name)) do
+            if not seen[char] then seen[char] = true; out[#out + 1] = char end
+        end
+    end
+    local me = ns.Me()
+    if me and not seen[me] then out[#out + 1] = me end
+    table.sort(out)
+    return out
 end
 
 local scanPending = false
@@ -150,20 +165,17 @@ function W.ScanSoon()
     if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(2, run) else run() end
 end
 
--- Who has it and who handed it in today, over all own characters:
--- { doneMe, done = { names }, ownMe, own = { { name, n } }, times }
+-- Who completed it, who can still use it and who owns it, over all own
+-- characters: { doneMe, done = { names }, open = { names }, ownMe, own = { { name, n } } }
 function W.Status(w)
-    local me, now = ns.Me(), ns.Now()
-    local s = { doneMe = W.DoneToday(w), done = {}, ownMe = 0, own = {}, times = 0 }
-    for char, list in pairs(store("writsDone")) do
-        local d = list[w]
-        if d then
-            s.times = s.times + (d.n or 0)
-            local today = (char == me) and s.doneMe or ((d.reset or 0) > now)
-            if today then s.done[#s.done + 1] = ns.Bare(char) end
-        end
+    local me = ns.Me()
+    local s = { doneMe = W.Done(w), done = {}, open = {}, ownMe = 0, own = {} }
+    local doneAll = store("writsDone")
+    for _, char in ipairs(W.Chars()) do
+        local list = doneAll[char]
+        local isDone = (char == me) and s.doneMe or (type(list) == "table" and list[w] ~= nil)
+        if isDone then s.done[#s.done + 1] = ns.Bare(char) else s.open[#s.open + 1] = ns.Bare(char) end
     end
-    if s.doneMe and not contains(s.done, ns.Bare(me)) then table.insert(s.done, 1, ns.Bare(me)) end
     for char, list in pairs(store("writsOwn")) do
         local n = list[w]
         if n and n > 0 then
@@ -175,7 +187,6 @@ function W.Status(w)
         if a.me ~= b.me then return a.me end
         return a.name < b.name
     end)
-    table.sort(s.done)
     return s
 end
 
@@ -205,7 +216,7 @@ function W.List(filter)
             local writs, onQuest = W.Have(w)
             if writs == 0 and not onQuest then ok = false end
         end
-        if ok and filter.hideDone and W.DoneToday(w) then ok = false end
+        if ok and filter.hideDone and W.Done(w) then ok = false end
         if ok and filter.hideOwned and #W.Status(w).own > 0 then ok = false end
         if ok then out[#out + 1] = w end
     end
@@ -292,9 +303,8 @@ function W.OnTurnedIn(questID)
     local me = ns.Me()
     if me then
         local done = store("writsDone")
-        done[me] = done[me] or {}
-        local old = done[me][w]
-        done[me][w] = { reset = W.ResetAt(), n = (old and old.n or 0) + 1 }
+        done[me] = type(done[me]) == "table" and done[me] or {}
+        done[me][w] = ns.Now()
         W.ScanSoon()
     end
     local m = _G.C_Map and _G.C_Map.GetBestMapForUnit and ns.Call(_G.C_Map.GetBestMapForUnit, "player")
@@ -341,7 +351,7 @@ function W.ItemIds()
 end
 
 -- ---------------------------------------------------------------------------
--- Tooltip of a writ (auction house, bags, chat): handed in today? owned?
+-- Tooltip of a writ (auction house, bags, chat): completed? still useful? owned?
 -- ---------------------------------------------------------------------------
 function W.TooltipLines(w)
     if not (w and ns.WritData[w]) then return nil end
@@ -349,6 +359,11 @@ function W.TooltipLines(w)
     local lines = {}
     if #s.done > 0 then
         lines[#lines + 1] = { "|cffff6060" .. string.format(Lx.WRIT_TIP_DONE, table.concat(s.done, ", ")) .. "|r" }
+    end
+    if #s.open == 0 then
+        lines[#lines + 1] = { "|cffff6060" .. Lx.WRIT_TIP_NO_USE .. "|r" }
+    elseif #s.done > 0 then
+        lines[#lines + 1] = { "|cff60ff60" .. string.format(Lx.WRIT_TIP_OPEN, table.concat(s.open, ", ")) .. "|r" }
     else
         lines[#lines + 1] = { "|cff60ff60" .. Lx.WRIT_TIP_FREE .. "|r" }
     end

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.4 – 2026-12-13
+
+- **Writs are one-time quests now** (WoW Forever hotfix of December 8): Craftline no longer treats them as dailies. Each writ shows whether this character has **completed** it, how many of your alts have, and in the details who has completed it and who can **still use it**.
+- Completed writs are read from the game at every login, so writs your characters finished before this version count too.
+- The writ tooltip (bags, auction house) says who has completed it, for which of your characters it is still useful, or that none of them can use it any more – so you do not buy a writ you cannot hand in.
+- Filter "Hide completed" (was "Hide handed in today").
+- Rewards updated: 175 / 225 / 300 reputation for Journeyman / Expert / Artisan; each zone shows the reputation still open there.
+
 ## 0.3.3 – 2026-12-13
 
 - **Craftsman's Writs** (new "Writs" link in the category bar): all 149 writs of WoW Forever – Journeyman, Expert and Artisan – with the item each one wants, its rank and profession.

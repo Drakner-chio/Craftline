@@ -15,7 +15,7 @@ local COLS = {
     { 328, 70, "RIGHT" },   -- writ price
     { 402, 84, "RIGHT" },   -- item price (buy or craft)
     { 490, 70, "RIGHT" },   -- together
-    { 566, 92, "RIGHT" },   -- done today / owned
+    { 566, 92, "RIGHT" },   -- completed / owned
 }
 local ROWS = 13
 
@@ -215,7 +215,9 @@ local function render(p)
             end
             zoneRow.n = zoneRow.n + 1
             zoneRow.total = zoneRow.total + (cost.total or 0)
+            zoneRow.rep = (zoneRow.rep or 0) + (ns.Writs.Done(w) and 0 or (ns.Writs.REP[info.rank] or 0))
             zoneRow.cells[3] = UI.Colored(string.format(Lx.WRIT_N, zoneRow.n), C.muted)
+            zoneRow.cells[7] = UI.Colored(string.format(Lx.WRIT_REP, zoneRow.rep), C.muted)
             zoneRow.cells[6] = UI.Colored(short(zoneRow.total), C.muted)
         end
         local name, q, icon = UI.ItemName(info.item)
@@ -223,9 +225,9 @@ local function render(p)
         local today = st.doneMe
         local parts = {}
         if today then
-            parts[#parts + 1] = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" .. UI.Colored(Lx.WRIT_TODAY, UI.S.green)
+            parts[#parts + 1] = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" .. UI.Colored(Lx.WRIT_DONE_ME, UI.S.green)
         elseif #st.done > 0 then
-            parts[#parts + 1] = UI.Colored(Lx.WRIT_TODAY_ALT, C.muted)
+            parts[#parts + 1] = UI.Colored(string.format(Lx.WRIT_DONE_ALTS, #st.done), C.muted)
         end
         local owned = 0
         for _, o in ipairs(st.own) do owned = owned + o.n end
@@ -279,12 +281,15 @@ local function render(p)
         end
         local own = {}
         for _, o in ipairs(st.own) do own[#own + 1] = o.name .. " " .. o.n end
-        p.line2:SetText(UI.Colored(Lx.WRIT_DONE_TODAY .. ": ", C.muted) ..
+        p.line2:SetText(UI.Colored(Lx.WRIT_DONE_BY .. ": ", C.muted) ..
             (#st.done > 0 and UI.Colored(table.concat(st.done, ", "), UI.S.green) or Lx.WRIT_NOBODY_YET) ..
+            "  ·  " .. UI.Colored(Lx.WRIT_OPEN_FOR .. ": ", C.muted) ..
+            (#st.open > 0 and table.concat(st.open, ", ") or UI.Colored(Lx.WRIT_NOBODY, C.warn or { 1, 0.4, 0.4 })) ..
             "  ·  " .. UI.Colored(Lx.WRIT_OWNED_BY .. ": ", C.muted) ..
-            (#own > 0 and table.concat(own, ", ") or "–") .. (onQuest and ("  ·  " .. Lx.WRIT_ON_QUEST) or "") ..
-            (st.times > 0 and ("  ·  " .. string.format(Lx.WRIT_TIMES, st.times)) or ""))
-        p.line3:SetText(UI.Colored(Lx.WRIT_ITEM_BAGS .. ": ", C.muted) .. items .. "/" .. info.count ..
+            (#own > 0 and table.concat(own, ", ") or "–") .. (onQuest and ("  ·  " .. Lx.WRIT_ON_QUEST) or ""))
+        p.line3:SetText(UI.Colored(Lx.WRIT_REWARD .. ": ", C.muted) ..
+            string.format(Lx.WRIT_REP, ns.Writs.REP[info.rank] or 0) .. "  ·  " ..
+            UI.Colored(Lx.WRIT_ITEM_BAGS .. ": ", C.muted) .. items .. "/" .. info.count ..
             "  ·  " .. UI.Colored(Lx.LIST_CRAFTED_BY .. ": ", C.muted) ..
             (#crafters > 0 and table.concat(crafters, ", ") or Lx.WRIT_NOBODY))
         p.waypoint:SetUsable(place ~= nil and place.x ~= nil)
