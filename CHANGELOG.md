@@ -7,6 +7,7 @@
 - The writ tooltip (bags, auction house) says who has completed it, for which of your characters it is still useful, or that none of them can use it any more – so you do not buy a writ you cannot hand in.
 - Filter "Hide completed" (was "Hide handed in today").
 - Rewards updated: 175 / 225 / 300 reputation for Journeyman / Expert / Artisan; each zone shows the reputation still open there.
+- **Collection lists: choose whose bags count as "have".** New button next to "Add to list": "Have: everyone", "Have: 2 of 3" or "Have: off". Switch single players off if you do not want to use their mats, or switch "have" off for the whole list. It is your own view – the others keep their setting. Players who do not count are shown greyed out under "who has it".
 
 ## 0.3.3 – 2026-12-13
 

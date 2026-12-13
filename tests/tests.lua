@@ -890,6 +890,27 @@ test("collection lists sync: edits on different lines meet, who has what", funct
     deliver({ a, b, c })
     assert(c.db.lists[l2.id], "late joiner lacks the list")
     eq(c.db.haves[b.db.account].n[2592], 12, "late joiner lacks the counts")
+    -- whose stock counts: Drakner leaves Elara's wool out (only on his side)
+    local x = a.db.lists[l2.id]
+    as(a, function()
+        local _, all = a.ns.Lists.Have(2592, x)
+        assert(all >= 12, "Elara's wool missing")
+        a.ns.Lists.SetCounts(l2.id, b.db.account, false)
+        local rows, mine = a.ns.Lists.Have(2592, x)
+        eq(mine, all - 12)
+        for _, r in ipairs(rows) do if r.account == b.db.account then eq(r.off, true) end end
+        eq((a.ns.Lists.Progress(x)), math.min(1, all - 12), "progress uses the counted stock only")
+        a.ns.Lists.SetCountsAll(l2.id, false, { a.db.account, b.db.account })
+        eq(select(2, a.ns.Lists.Have(2592, x)), 0, "have switched off")
+        a.ns.Lists.SetCountsAll(l2.id, true, { a.db.account, b.db.account })
+        eq(select(2, a.ns.Lists.Have(2592, x)), all)
+        eq(a.db.listCount[l2.id], nil, "nothing left over")
+        a.db.listSel = l2.id
+        a.ns.UI.Show("lists")
+        a.ns.ListsUI.PickCounted(a.env.UIParent)
+    end)
+    local _, theirs = as(b, b.ns.Lists.Have, 2592, b.db.lists[l2.id])
+    assert(theirs >= 12, "Elara's view is her own")
     STUB.bagsOf = nil
 end)
 

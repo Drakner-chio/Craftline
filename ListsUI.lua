@@ -75,6 +75,48 @@ function LU.Players(l)
     return out
 end
 
+-- players whose stock can count on a list: everyone with counts, everyone
+-- ticked, you
+function LU.StockPlayers(l)
+    local seen, out = {}, {}
+    local function add(acc)
+        if type(acc) == "string" and acc ~= "" and not seen[acc] then seen[acc] = true; out[#out + 1] = acc end
+    end
+    add(ns.db.account)
+    for acc in pairs(ns.db.haves or {}) do add(acc) end
+    for acc in pairs(l and l.members or {}) do add(acc) end
+    table.sort(out, function(a, b)
+        if a == ns.db.account then return true end
+        if b == ns.db.account then return false end
+        return ns.Data.AccountName(a):lower() < ns.Data.AccountName(b):lower()
+    end)
+    return out
+end
+
+-- menu: count everyone / nobody / one player on or off (stays open)
+function LU.PickCounted(owner)
+    local l = LU.Current()
+    if not l then return end
+    local Lx = L()
+    local players = LU.StockPlayers(l)
+    local entries = {
+        { text = Lx.LIST_COUNT_ALL, onClick = function() ns.Lists.SetCountsAll(l.id, true, players); UI.Render() end },
+        { text = Lx.LIST_COUNT_OFF, onClick = function() ns.Lists.SetCountsAll(l.id, false, players); UI.Render() end },
+    }
+    for _, acc in ipairs(players) do
+        local on = ns.Lists.Counts(l, acc)
+        entries[#entries + 1] = {
+            text = (on and "+ " or "– ") .. ns.Data.AccountName(acc), primary = on,
+            onClick = function()
+                ns.Lists.SetCounts(l.id, acc, not on)
+                UI.Render()
+                LU.PickCounted(owner)   -- open again: tick several in a row
+            end,
+        }
+    end
+    LU.Menu(owner, entries)
+end
+
 -- cheapest way to one piece: buy it, or have it crafted from bought mats
 -- returns price, how ("ah" or "craft"), mat cost per piece, recipe key
 local function bestPrice(item)
@@ -101,14 +143,18 @@ local function crafterNames(key)
     return names
 end
 
-local function haveText(item)
-    local rows = ns.Lists.Have(item)
+local function haveText(item, l)
+    local rows = ns.Lists.Have(item, l)
     local parts = {}
     for _, r in ipairs(rows) do
+        local before = #parts
         if r.chars and #r.chars > 0 then
             for _, c in ipairs(r.chars) do parts[#parts + 1] = c.name .. " " .. c.n end
         else
             parts[#parts + 1] = r.name .. " " .. r.n
+        end
+        if r.off then
+            for i = before + 1, #parts do parts[i] = "|cff8a8f98" .. parts[i] .. " (" .. ns.L.LIST_NOT_COUNTED .. ")|r" end
         end
     end
     return parts
@@ -280,7 +326,7 @@ local function rowTip(owner, e)
     local Lx, C = L(), ns.Theme.C
     local lines = {}
     if e.note ~= "" then lines[#lines + 1] = UI.Colored(Lx.LIST_REASON .. ": ", C.muted) .. e.note end
-    local who = haveText(e.id)
+    local who = haveText(e.id, LU.Current())
     lines[#lines + 1] = UI.Colored(Lx.LIST_WHO_HAS .. ": ", C.muted) .. (#who > 0 and table.concat(who, ", ") or Lx.LIST_NOBODY)
     local _, _, craft, key = bestPrice(e.id)
     if key then
@@ -465,6 +511,11 @@ local function build(p)
     if p.qty.SetNumeric then p.qty:SetNumeric(true) end
     p.addBtn = UI.ShopButton(p, Lx.LIST_ADD, 120, 24, UI.S.gold, UI.S.goldHi)
     p.addBtn:SetPoint("LEFT", p.qty, "RIGHT", 6, 0)
+    -- whose stock counts as "have" on this list
+    p.count = T.FlatButton(p, "", 150, 24)
+    p.count:SetPoint("LEFT", p.addBtn, "RIGHT", 8, 0)
+    p.count.tip = Lx.LIST_COUNT_TIP
+    p.count:SetScript("OnClick", function(self) LU.PickCounted(self) end)
     p.suggest = buildSuggest(p)
     p.add:HookScript("OnTextChanged", function(self)
         local text = self:GetText() or ""
@@ -551,7 +602,7 @@ local function build(p)
         local _, item, e = selected()
         local key = item and ns.Lists.CraftKey(item)
         if not key then return end
-        local _, total = ns.Lists.Have(item)
+        local _, total = ns.Lists.Have(item, LU.Current())
         local need = ns.Lists.Need(LU.Current(), e)
         ns.Shop.Open(key, math.max(1, math.min(200, need - total)))
     end)
@@ -593,7 +644,14 @@ local function render(p)
     p.lists:SetData(rows, true)
 
     local has = current ~= nil
-    for _, w in ipairs({ p.rename, p.reason, p.delete, p.add, p.qty, p.addBtn, p.per }) do w:SetShown(has) end
+    for _, w in ipairs({ p.rename, p.reason, p.delete, p.add, p.qty, p.addBtn, p.per, p.count }) do w:SetShown(has) end
+    if has then
+        local players, on = LU.StockPlayers(current), 0
+        for _, acc in ipairs(players) do if ns.Lists.Counts(current, acc) then on = on + 1 end end
+        p.count:SetText(on == #players and Lx.LIST_COUNT_ALL or (on == 0 and Lx.LIST_COUNT_OFF or
+            string.format(Lx.LIST_COUNT_SOME, on, #players)))
+        p.count:SetPrimary(on < #players)
+    end
     for _, b in ipairs(p.memberButtons) do b:Hide() end
     p.delete:SetText(has and p.delete.armed == current.id and Lx.CLICK_AGAIN or Lx.LIST_DELETE)
     if not has then
@@ -630,7 +688,7 @@ local function render(p)
     local entries = ns.Lists.Entries(current)
     for _, e in ipairs(entries) do
         local name, q, icon = UI.ItemName(e.id)
-        local _, have = ns.Lists.Have(e.id)
+        local _, have = ns.Lists.Have(e.id, current)
         local need = ns.Lists.Need(current, e)
         local rest = math.max(0, need - have)
         local done = rest == 0
@@ -676,7 +734,7 @@ local function render(p)
     for _, w in ipairs({ p.minus, p.plus, p.setQty, p.lineReason, p.remove, p.toShop }) do w:SetUsable(e ~= nil) end
     if e then
         local name = UI.ItemName(item)
-        local who = haveText(item)
+        local who = haveText(item, current)
         if perPlayer then
             name = name .. "  ·  " .. string.format(Lx.LIST_PER_LINE, e.qty, #ns.Lists.Members(current), ns.Lists.Need(current, e))
         end

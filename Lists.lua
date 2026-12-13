@@ -279,14 +279,37 @@ function Li.CountOwn()
     return true
 end
 
--- who owns an item: { { account, name, n, chars = { { name, n } } } }, total
-function Li.Have(item)
+-- Whose stock counts as "have" on a list – a choice of each viewer, not
+-- shared: CraftlineDB.listCount[listId] = { [account] = false } for players
+-- whose mats should not be counted. Default: everyone counts.
+function Li.Counts(l, acc)
+    local c = l and ns.db.listCount and ns.db.listCount[l.id]
+    return not (c and c[acc] == false)
+end
+
+function Li.SetCounts(id, acc, on)
+    ns.db.listCount = type(ns.db.listCount) == "table" and ns.db.listCount or {}
+    local c = ns.db.listCount[id] or {}
+    ns.db.listCount[id] = c
+    if on then c[acc] = nil else c[acc] = false end
+    if next(c) == nil then ns.db.listCount[id] = nil end
+end
+
+-- everyone counts (on) or nobody (off: "have" switched off for this list)
+function Li.SetCountsAll(id, on, accounts)
+    for _, acc in ipairs(accounts or {}) do Li.SetCounts(id, acc, on) end
+end
+
+-- who owns an item: { { account, name, n, off, chars = { { name, n } } } }, total
+-- With a list, players whose stock does not count there are marked off and
+-- left out of the total.
+function Li.Have(item, l)
     db()
     local out, total = {}, 0
     for acc, h in pairs(ns.db.haves) do
         local n = h.n and h.n[item] or 0
         if n > 0 then
-            local row = { account = acc, name = ns.Data.AccountName(acc), n = n }
+            local row = { account = acc, name = ns.Data.AccountName(acc), n = n, off = not Li.Counts(l, acc) }
             if acc == ns.db.account then
                 row.chars = {}
                 for char, bag in pairs(ns.db.bags) do
@@ -295,7 +318,7 @@ function Li.Have(item)
                 table.sort(row.chars, function(a, b) return a.n > b.n end)
             end
             out[#out + 1] = row
-            total = total + n
+            if not row.off then total = total + n end
         end
     end
     table.sort(out, function(a, b)
@@ -309,7 +332,7 @@ end
 function Li.Progress(l)
     local have, want, missing = 0, 0, 0
     for _, e in ipairs(Li.Entries(l)) do
-        local _, n = Li.Have(e.id)
+        local _, n = Li.Have(e.id, l)
         local need = Li.Need(l, e)
         have = have + math.min(n, need)
         want = want + need
