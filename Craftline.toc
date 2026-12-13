@@ -24,6 +24,8 @@ Price.lua
 Catalog.lua
 Orders.lua
 Lists.lua
+WritsData.lua
+Writs.lua
 Cart.lua
 Snapshot.lua
 Comm.lua
@@ -32,5 +34,6 @@ UI.lua
 Shop.lua
 OrdersUI.lua
 ListsUI.lua
+WritsUI.lua
 Options.lua
 Main.lua

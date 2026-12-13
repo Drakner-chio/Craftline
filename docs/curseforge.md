@@ -58,6 +58,13 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - Your rating from all your customers
 - A chat line when a new order comes in (can be turned off)
 
+### Craftsman's Writs
+
+- All 149 writs of WoW Forever with the item each one wants, **grouped by where the customer is** – plan one trip per zone
+- Auction prices for the writ, the item and its mats: see at a glance whether a writ pays off, with a total per zone
+- Filters for rank, profession, what your group can craft, your own writs and writs already handed in today
+- Map pin for the customer; unknown customers are learned when you accept or hand in a writ
+
 ### Collection lists
 
 - Lists of what your group wants to gather – e.g. everything for the **Tier 0.5 quest line** – with a reason per list and per line

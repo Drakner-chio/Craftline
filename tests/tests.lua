@@ -1003,6 +1003,93 @@ test("collection lists page: add box, shift-click, shop button, order", function
     end
 end)
 
+test("craftsman's writs: data, prices, places learned in the game, page", function()
+    reset()
+    local done, onQuest, pins = {}, {}, {}
+    local c = client("Drakner", nil, nil, {
+        C_QuestLog = {
+            IsQuestFlaggedCompleted = function(q) return done[q] == true end,
+            IsOnQuest = function(q) return onQuest[q] == true end,
+            GetNextWaypoint = function(q) if q == 94333 then return 1452, 0.612, 0.384 end end,
+        },
+        C_Map = {
+            GetMapInfo = function(m) return ({ [1430] = { name = "Gebirgspass der Totenwinde" } })[m] end,
+            GetBestMapForUnit = function() return 1445 end,
+            GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.25 end } end,
+            SetUserWaypoint = function(point) pins[#pins + 1] = point end,
+        },
+        UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m = m, x = x, y = y } end },
+        UnitName = function(u) if u == "npc" then return "Somebody" end return "Drakner" end,
+    })
+    scanTailoring(c)
+    local Wr = c.ns.Writs
+    as(c, function()
+        -- 149 writs, quest IDs follow the item IDs, every writ asks for an item
+        local n, ranks = 0, {}
+        for w, d in pairs(c.ns.WritData) do
+            n = n + 1
+            assert(type(d[1]) == "number" and d[1] > 0, "writ without item " .. w)
+            ranks[d[3]] = (ranks[d[3]] or 0) + 1
+            eq(Wr.WritOfQuest(Wr.QuestOf(w)), w)
+        end
+        eq(n, 149); eq(ranks.J, 44); eq(ranks.E, 60); eq(ranks.A, 45)
+        eq(Wr.Info(264043).item, 7371, "Heavy Quiver")
+        eq(Wr.Info(264037).count, 200, "Crafted Solid Shot")
+        -- places: localized zone name from the map ID, English fallback
+        local p = Wr.Place(264155)            -- Tuxedo Jacket, Hastings
+        eq(p.zone, "Gebirgspass der Totenwinde"); eq(p.npc, "Hastings")
+        eq(Wr.Place(264043).zone, "Stonetalon Mountains")
+        eq(Wr.Place(264043).x, 59.0)
+        assert(not Wr.Place(264080).sure, "Mechanical Dragonling is not confirmed")
+        eq(Wr.Place(264129), nil, "Imperial Plate Chest: customer unknown")
+        -- zones: Deadwind Pass has 4 (3 known + Mithril Spurs reported)
+        local zones = Wr.Zones({})
+        local dw
+        for _, z in ipairs(zones) do if z.key == "m1430" then dw = z end end
+        eq(dw.count, 4)
+        eq(#Wr.List({ zone = "m1430" }), 4)
+        eq(#Wr.List({ rank = "J" }), 44)
+        eq(#Wr.List({ prof = "tailoring", rank = "J" }), 9)
+        -- prices: writ + item; the Small Silk Pack can be crafted in the group
+        STUB.prices[264050], STUB.prices[4245] = 2000, 9000
+        STUB.prices[4306], STUB.prices[2321] = 120, 10
+        local cost = Wr.Cost(264050)
+        eq(cost.writ, 2000); eq(cost.how, "craft"); eq(cost.item, 4 * 120 + 10)
+        eq(cost.total, 2000 + 490)
+        eq(#Wr.List({ craftable = true }) >= 1, true)
+        -- daily: handed in today, mine
+        done[94250] = true
+        eq(Wr.DoneToday(264050), true)
+        eq(#Wr.List({ zone = "m1431", hideDone = true }), 4)
+        STUB.bags = { [264043] = 1 }
+        eq(#Wr.List({ mine = true }), 1)
+        -- learning: quest accepted -> map marker; handed in -> where we stood
+        eq(Wr.OnAccepted(94333), true)
+        eq(Wr.Place(264133).map, 1452); eq(Wr.Place(264133).x, 61.2)
+        eq(Wr.OnAccepted(12345), false, "not a writ")
+        eq(Wr.OnTurnedIn(94329), true)        -- Imperial Plate Chest
+        local learned = Wr.Place(264129)
+        eq(learned.map, 1445); eq(learned.npc, "Somebody"); eq(learned.x, 50); eq(learned.y, 25)
+        assert(learned.learned, "not marked as learned")
+        -- map pin
+        eq(Wr.Waypoint(264129), true)
+        eq(pins[1].m, 1445); eq(pins[1].x, 0.5)
+        -- the snapshot covers writs and their items
+        local ids = c.ns.Snapshot.ItemIds()
+        assert(ids[264043] and ids[7371], "writs missing from the snapshot")
+        -- the page, grouped and sorted by cost, with a zone chosen
+        c.ns.UI.Show("writs")
+        c.ns.WritsUI.filter.sort = "total"
+        c.ns.UI.Render()
+        c.ns.WritsUI.filter.zone = "m1430"
+        c.ns.WritsUI.filter.sort = "zone"
+        c.ns.UI.Render()
+    end)
+    -- the event path
+    fire(c, "QUEST_TURNED_IN", 94243, 0, 0)
+    eq(c.db.writZones[264043].m, 1445)
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")
@@ -1017,7 +1104,7 @@ test("the window: every tab, the product window and an order", function()
         created = 1, updated = 1, by = "acc-e", rating = 0, review = "" }
     as(c, function()
         local ns = c.ns
-        for _, tab in ipairs({ "shop", "cart", "orders", "sales", "crafters", "lists" }) do ns.UI.Show(tab) end
+        for _, tab in ipairs({ "shop", "cart", "orders", "sales", "crafters", "lists", "writs" }) do ns.UI.Show(tab) end
         ns.Shop.SetCategory("container")
         ns.Shop.filter.minRating = 4; ns.Shop.Render(); ns.Shop.filter.minRating = nil
         ns.Shop.filter.sort = "rating"; ns.Shop.Render()

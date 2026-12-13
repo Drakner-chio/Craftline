@@ -34,6 +34,8 @@ function Snap.ItemIds()
     end
     -- and what is on the collection lists
     for id in pairs(ns.Lists and ns.Lists.ItemIds() or {}) do ids[id] = true end
+    -- and the writs with the items they ask for
+    for id in pairs(ns.Writs and ns.Writs.ItemIds() or {}) do ids[id] = true end
     return ids
 end
 

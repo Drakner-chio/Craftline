@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.3 – 2026-12-13
+
+- **Craftsman's Writs** (new "Writs" link in the category bar): all 149 writs of WoW Forever – Journeyman, Expert and Artisan – with the item each one wants, its rank and profession.
+  - **Where to hand them in:** grouped by the customer's zone (e.g. everything at Hastings in Deadwind Pass, near Karazhan), with customer name and coordinates where known. Pick a zone on the left to see only its writs.
+  - **Does it pay?** Auction price of the writ, of the wanted item, and of its mats if someone in the group can craft it (* = crafting is cheaper), the two together, and a total per zone. Or sort by cheapest.
+  - Filters: rank, profession, only what the group can craft, only writs you have (bags or accepted quest), hide writs already handed in today.
+  - Per writ: who can craft the item, what you have in your bags, a **map pin** for the customer (TomTom if installed), put the item on a collection list, show it in the shop, order it from a crafter.
+  - Customers that are not known yet are **learned in the game**: when you accept a writ (quest marker) or hand it in (where you stand).
+  - Writs and their items are part of the price snapshot for foreverline.de.
+
 ## 0.3.2 – 2026-12-11
 
 - Collection lists: item names no longer start with stray letters ("ff", "00") – the quality colour code was doubled.

@@ -28,7 +28,7 @@ UI.S = {
 UI.ROW_H = 22
 local win, pages = nil, {}
 UI.pages = {}   -- id -> { label, build, render }, filled by the page files
-UI.order = { "shop", "cart", "orders", "sales", "crafters", "lists" }
+UI.order = { "shop", "cart", "orders", "sales", "crafters", "lists", "writs" }
 
 function UI.Colored(text, c) return "|cff" .. ns.Theme.Hex(c) .. tostring(text) .. "|r" end
 
@@ -530,9 +530,26 @@ local function build()
         end)
         UI.nav[cat] = b
     end
+    -- writs, after a thin line
+    local sep = nav:CreateTexture(nil, "ARTWORK")
+    sep:SetSize(1, 14)
+    sep:SetPoint("LEFT", nx + 4, 0)
+    sep:SetColorTexture(1, 1, 1, 0.35)
+    local wb = CreateFrame("Button", nil, nav)
+    wb:SetHeight(26)
+    hoverFill(wb, UI.S.navHi)
+    wb.text = T.Text(wb, L.NAV_WRITS, 12, UI.S.gold)
+    wb.text:SetPoint("CENTER")
+    local ww = math.max(60, (tonumber((wb.text:GetStringWidth())) or 70) + 18)
+    wb:SetWidth(ww)
+    wb:SetPoint("LEFT", nx + 9, 0)
+    wb:SetScript("OnClick", function() UI.Show("writs") end)
+    UI.navWrits = wb
     win.status = T.Text(nav, "", 11, { 0.75, 0.78, 0.84 })
     win.status:SetPoint("RIGHT", -10, 0)
+    win.status:SetPoint("LEFT", wb, "RIGHT", 8, 0)
     win.status:SetJustifyH("RIGHT")
+    if win.status.SetWordWrap then win.status:SetWordWrap(false) end
 
     for _, id in ipairs(UI.order) do
         local page = CreateFrame("Frame", nil, win)
@@ -577,6 +594,10 @@ local function renderBar()
         local on = UI.tab == "shop" and c == cat
         local col = on and UI.S.gold or { 1, 1, 1 }
         b.text:SetTextColor(col[1], col[2], col[3])
+    end
+    if UI.navWrits then
+        local c = UI.tab == "writs" and { 1, 1, 1 } or UI.S.gold
+        UI.navWrits.text:SetTextColor(c[1], c[2], c[3])
     end
 end
 

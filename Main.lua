@@ -87,7 +87,8 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.RegisterEvents(self, { "PLAYER_ENTERING_WORLD", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE",
             "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
             "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
-            "MERCHANT_SHOW", "MERCHANT_UPDATE", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED" })
+            "MERCHANT_SHOW", "MERCHANT_UPDATE", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
+            "QUEST_ACCEPTED", "QUEST_TURNED_IN" })
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
@@ -114,6 +115,14 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
     elseif event == "GROUP_ROSTER_UPDATE" then
         ns.Sync.Roster()
         ns.UI.RenderSoon()
+    elseif event == "QUEST_ACCEPTED" then
+        -- writs: the quest marks the customer on the map
+        -- (questID) in the modern client, (logIndex, questID) in the classic one
+        local questID = tonumber(arg2) or tonumber(arg1) or 0
+        if ns.Writs.OnAccepted(questID) then ns.UI.RenderSoon() end
+    elseif event == "QUEST_TURNED_IN" then
+        -- writs: remember where the customer stands
+        if ns.Writs.OnTurnedIn(tonumber(arg1) or 0) then ns.UI.RenderSoon() end
     elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
         ns.Lists.CountSoon()
     elseif event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
