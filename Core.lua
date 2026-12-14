@@ -209,7 +209,12 @@ function ns.InitDB()
     if type(ns.db.account) ~= "string" or ns.db.account == "" then ns.db.account = randomId() end
     ns.db.orderSeq = tonumber(ns.db.orderSeq) or 0
     -- names in CraftlineDB.items are in this language (foreverline.de uploader)
-    ns.db.locale = ns.Str(ns.Call(_G.GetLocale)) or ns.db.locale
+    local locale = ns.Str(ns.Call(_G.GetLocale)) or ns.db.locale
+    if ns.db.locale and locale ~= ns.db.locale then
+        -- tooltip texts are in the client's language: read them again
+        for _, it in pairs(ns.db.items) do it.tt = nil end
+    end
+    ns.db.locale = locale
 end
 
 function ns.Opt(key)

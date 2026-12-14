@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 – 2026-12-14
+
+- The saved item data now keeps each item's tooltip text as well (read once per item and language).
+
 ## 0.3.4 – 2026-12-13
 
 - **Writs are one-time quests now** (WoW Forever hotfix of December 8): Craftline no longer treats them as dailies. Each writ shows whether this character has **completed** it, how many of your alts have, and in the details who has completed it and who can **still use it**.

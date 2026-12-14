@@ -762,6 +762,37 @@ test("vendor prices seen at a merchant, without any auction addon", function()
     eq(c2.db.vendorBuy[2320], 12)
 end)
 
+test("price snapshot: tooltip lines for the web shop", function()
+    reset()
+    local color = function(r, g, b) return { GetRGB = function() return r, g, b end } end
+    local c = client("Drakner", nil, nil, {
+        C_TooltipInfo = { GetItemByID = function(id)
+            if id ~= 4245 then return nil end
+            return { lines = {
+                { leftText = "Kleiner Seidenbeutel", leftColor = color(0.12, 1, 0) },
+                { leftText = "" },
+                { leftText = "Beutel", leftColor = color(1, 1, 1), rightText = "6 Plätze", rightColor = color(1, 1, 1) },
+                { leftText = "  " .. string.rep("x", 300), leftColor = { r = 1, g = 0.82, b = 0 } },
+            } }
+        end },
+    })
+    scanTailoring(c)
+    STUB.items[4245] = { name = "Kleiner Seidenbeutel", quality = 2 }
+    as(c, c.ns.Snapshot.Update, true)
+    local tt = c.db.items[4245].tt
+    assert(tt, "no tooltip")
+    eq(#tt, 3, "empty line left out")
+    eq(tt[1][1], "Kleiner Seidenbeutel"); eq(tt[1][2], "1fff00")
+    eq(tt[2][3], "6 Plätze"); eq(tt[2][4], "ffffff")
+    eq(#tt[3][1], 160); eq(tt[3][2], "ffd100")
+    -- not known to the game yet: no tooltip, read later when it arrives
+    eq(c.db.items[4306].tt, nil)
+    -- a new language: read again
+    c.db.locale = "enUS"
+    c.ns.InitDB()
+    eq(c.db.items[4245].tt, nil)
+end)
+
 test("old recipe definitions nobody uses are forgotten", function()
     reset()
     local c = client("Drakner")

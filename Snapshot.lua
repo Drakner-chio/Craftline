@@ -7,7 +7,8 @@ local _, ns = ...
 --   CraftlineDB.items[itemID] = { n = name, i = iconFileID, ah = copper|nil, v = copper|nil, t = unix time,
 --                                 q = quality 0-7, lvl = item level, req = required level,
 --                                 cls = item class id, sub = subclass id, slot = "INVTYPE_…" }
---   (prices in whole copper, rounded, at least 1; q … slot optional, missing
+--                                 tt = tooltip lines { { left, "rrggbb", right, "rrggbb" } }
+--   (prices in whole copper, rounded, at least 1; q … slot, tt optional, missing
 --   when the game does not know them yet; slot only for equipment)
 --   CraftlineDB.locale = GetLocale()   -- names are in the client's language
 --
@@ -55,12 +56,93 @@ local function details(e, id)
     end
 end
 
+-- ---------------------------------------------------------------------------
+-- The item's tooltip as the game shows it (for the web shop):
+--   tt = { { left, "rrggbb" }, { left, "rrggbb", right, "rrggbb" }, ... }
+-- Read once per item and language; nil while the game does not know the item.
+-- ---------------------------------------------------------------------------
+local MAX_LINES, MAX_TEXT = 40, 160
+
+local function hex(r, g, b)
+    if type(r) == "table" then
+        if r.GetRGB then r, g, b = r:GetRGB() else r, g, b = r.r, r.g, r.b end
+    end
+    r, g, b = tonumber(r) or 1, tonumber(g) or 1, tonumber(b) or 1
+    local function c(x) return math.max(0, math.min(255, math.floor(x * 255 + 0.5))) end
+    return string.format("%02x%02x%02x", c(r), c(g), c(b))
+end
+
+local function text(s)
+    s = ns.Str(s)
+    if not s then return nil end
+    s = s:gsub("^%s+", ""):gsub("%s+$", "")
+    if s == "" then return nil end
+    return s:sub(1, MAX_TEXT)
+end
+
+local scanTip
+local function scanLines(id)
+    -- the modern client hands the lines out directly
+    local ti = _G.C_TooltipInfo
+    if ti and ti.GetItemByID then
+        local data = ns.Call(ti.GetItemByID, id)
+        if type(data) == "table" and type(data.lines) == "table" then
+            local out = {}
+            for _, l in ipairs(data.lines) do
+                out[#out + 1] = { text(l.leftText), l.leftColor and hex(l.leftColor) or "ffffff",
+                    text(l.rightText), l.rightColor and hex(l.rightColor) or "ffffff" }
+            end
+            return out
+        end
+    end
+    -- else a hidden tooltip of our own
+    if not scanTip then
+        if not (_G.CreateFrame and _G.WorldFrame) then return nil end
+        local ok, f = pcall(_G.CreateFrame, "GameTooltip", "CraftlineScanTip", nil, "GameTooltipTemplate")
+        if not ok or not f then return nil end
+        scanTip = f
+    end
+    scanTip:SetOwner(_G.WorldFrame, "ANCHOR_NONE")
+    scanTip:ClearLines()
+    pcall(scanTip.SetHyperlink, scanTip, "item:" .. id)
+    local out = {}
+    local n = tonumber(scanTip.NumLines and scanTip:NumLines()) or 0
+    for i = 1, n do
+        local left, right = _G["CraftlineScanTipTextLeft" .. i], _G["CraftlineScanTipTextRight" .. i]
+        local row = { nil, "ffffff", nil, "ffffff" }
+        if left and left:IsShown() ~= false then row[1], row[2] = text(left:GetText()), hex(left:GetTextColor()) end
+        if right and right:IsShown() ~= false then row[3], row[4] = text(right:GetText()), hex(right:GetTextColor()) end
+        out[#out + 1] = row
+    end
+    scanTip:Hide()
+    return out
+end
+
+function Snap.Tooltip(id)
+    if not ns.ItemInfo(id) then return nil end        -- not cached yet: later
+    local lines = scanLines(id)
+    if not lines then return nil end
+    local tt = {}
+    for _, l in ipairs(lines) do
+        if #tt >= MAX_LINES then break end
+        if l[1] or l[3] then
+            local row = { l[1] or "", l[2] or "ffffff" }
+            if l[3] then row[3], row[4] = l[3], l[4] or "ffffff" end
+            tt[#tt + 1] = row
+        end
+    end
+    -- the first line is the name; a lone "retrieving" line means: not there yet
+    if #tt == 0 then return nil end
+    return tt
+end
+
 -- updates one item; returns the entry
 function Snap.UpdateItem(id, now)
     local items = ns.db.items
     local e = items[id] or {}
     items[id] = e
     details(e, id)
+    if not e.tt then e.tt = Snap.Tooltip(id) end
     -- whole copper (vendor prices can come as a share of a stack, e.g. 4.6)
     local function copper(x) return x and math.max(1, math.floor(x + 0.5)) or nil end
     local ah, v = copper(ns.Price.Auction(id)), copper(ns.Price.Vendor(id))
@@ -86,8 +168,9 @@ end
 -- name and details the game delivered later (GET_ITEM_INFO_RECEIVED)
 function Snap.FillName(id)
     local e = ns.db and ns.db.items and ns.db.items[id]
-    if not e or (e.n and e.q) then return end
+    if not e or (e.n and e.q and e.tt) then return end
     details(e, id)
+    if not e.tt then e.tt = Snap.Tooltip(id) end
 end
 
 function Snap._Reset() last = nil end
