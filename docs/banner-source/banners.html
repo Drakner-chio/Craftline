@@ -148,7 +148,7 @@ h2 b { font-weight: 700; color: var(--gold); }
       <div class="pill">Your group's crafting shop</div>
       <h2>Everything your group can craft. <em>One shop.</em></h2>
       <p class="lead">Craftline turns your group's professions into an in-game online shop: every recipe as a product with picture, price and rating – alts included.</p>
-      <p class="foot">Made for World of Warcraft: Forever · prices from Auctionator · English &amp; German</p>
+      <p class="foot">Made for World of Warcraft: Forever · prices from your auction addon · English &amp; German</p>
     </div>
     <div class="right">
       <div class="win" style="width:640px">
@@ -336,6 +336,107 @@ h2 b { font-weight: 700; color: var(--gold); }
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6: Craftsman's Writs -->
+<style>
+.wt { display:grid; grid-template-columns: 1.9fr .9fr 1.25fr .8fr; align-items:center; padding:5px 8px; font-size:11px; border-bottom:1px solid #16181c; }
+.wt.h { color:var(--muted); font-size:9px; letter-spacing:1.1px; text-transform:uppercase; border:0; padding-bottom:3px; }
+.wt.on { background:#1a1c20; box-shadow: inset 3px 0 0 var(--blue); }
+.wt .r { text-align:right; color:var(--gold); font-family:Grotesk; font-weight:700; white-space:nowrap; }
+.wt .s { font-size:10px; }
+.zl { padding:4px 7px; font-size:10.5px; display:flex; justify-content:space-between; border:1px solid #3a3e46; background:#1d1f24; margin-bottom:3px; }
+.zl.on { background:var(--blue); border-color:var(--blue); color:#08131a; }
+.zl i { font-style:normal; color:var(--muted); } .zl.on i { color:#0d3245; }
+.ttip { position:absolute; width:260px; background:rgba(8,10,14,.96); border:1px solid #3a3f48; padding:9px 11px; font-size:12px; line-height:1.55; color:var(--ink); box-shadow:0 14px 34px rgba(0,0,0,.55); }
+</style>
+<section class="banner" id="b6">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Craftsman's Writs</div>
+      <h2>Every writ. <em>One trip per zone.</em></h2>
+      <p class="lead">All 149 writs of WoW Forever, grouped by where the customer is – with auction prices for the writ, the item and its mats, and who in the group can craft it. And you never buy a writ one of your characters has already completed.</p>
+      <p class="foot">Filters for rank, profession and what your group can craft · map pin for every customer</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:650px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.3.4</i><span class="x">×</span></div>
+        <div class="nav"><span>Shop</span><span>Lists</span><span class="on">Writs</span><span>Orders</span><span>Sales</span><span class="st">Group: 4 online</span></div>
+        <div class="page" style="grid-template-columns:150px minmax(0,1fr)">
+          <div class="side">
+            <div class="cap">Zone</div>
+            <div class="zl on">Deadwind Pass<i>9</i></div>
+            <div class="zl">Arathi Highlands<i>7</i></div>
+            <div class="zl">Stonetalon Mts.<i>6</i></div>
+            <div class="zl">Duskwood<i>6</i></div>
+            <div class="zl">Ashenvale<i>5</i></div>
+            <div class="cap" style="margin-top:10px">Rank</div>
+            <div class="zl">Journeyman</div><div class="zl">Expert</div><div class="zl on">Artisan</div>
+          </div>
+          <div class="grid">
+            <div class="res"><b style="font-family:Grotesk; font-size:13px">Deadwind Pass · Hastings</b><span>Hide completed</span></div>
+            <div class="wt h"><span>Wanted item</span><span>Crafter</span><span>Completed</span><span style="text-align:right">Writ + item</span></div>
+            <div class="wt on"><span style="color:var(--q2)">Runic Leather Headband</span><span>Thorgar</span><span class="s" style="color:var(--green)">1 alt done</span><span class="r">4<span style="color:#c7c7cf">g</span> 20<span style="color:#c7c7cf">s</span></span></div>
+            <div class="wt"><span style="color:var(--q2)">Draught of Detect Demon</span><span>Elara</span><span class="s" style="color:var(--muted)">not yet</span><span class="r">2<span style="color:#c7c7cf">g</span> 85<span style="color:#c7c7cf">s</span>*</span></div>
+            <div class="wt"><span style="color:var(--q2)">Tuxedo Jacket</span><span>Mirelle</span><span class="s" style="color:var(--blue)">done · have 1</span><span class="r">3<span style="color:#c7c7cf">g</span> 10<span style="color:#c7c7cf">s</span></span></div>
+            <div class="wt"><span style="color:var(--q2)">Mithril Spurs</span><span style="color:var(--muted)">–</span><span class="s" style="color:var(--muted)">not yet</span><span class="r">6<span style="color:#c7c7cf">g</span> 40<span style="color:#c7c7cf">s</span></span></div>
+            <div class="res" style="margin-top:8px"><span style="border:0;background:none;padding:0;color:var(--muted)">* crafting is cheaper</span><b style="color:var(--gold); font-family:Grotesk">Zone total 16<em style="font-style:normal;color:#c7c7cf">g</em> 55<em style="font-style:normal;color:#c7c7cf">s</em></b></div>
+            <div class="btns" style="margin:4px 0 0"><span class="btn on">Map pin</span><span class="btn">Add to list</span><span class="btn">Order</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ttip" style="right:-8px; bottom:20px">
+        <b style="color:var(--q2)">Artisan Writ: Tuxedo Jacket</b><br>
+        <span style="color:var(--muted)">Customer: Hastings, Deadwind Pass</span><br>
+        Already completed: Thorgar<br>
+        <span style="color:var(--green)">Still useful for: Elara, Mirelle</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7: collection lists -->
+<style>
+.cl { display:grid; grid-template-columns: 2fr 1.25fr .95fr 1fr; align-items:center; padding:5px 8px; font-size:11px; border-bottom:1px solid #16181c; }
+.cl.h { color:var(--muted); font-size:9px; letter-spacing:1.1px; text-transform:uppercase; border:0; padding-bottom:3px; }
+.cl .r { text-align:right; color:var(--gold); font-family:Grotesk; font-weight:700; white-space:nowrap; }
+.cl .why { display:block; color:var(--faint); font-size:9.5px; }
+.pl { display:inline-flex; gap:5px; align-items:center; border:1px solid #3a3e46; background:#1d1f24; padding:3px 8px; font-size:10.5px; }
+.pl.on { border-color:var(--green); }
+</style>
+<section class="banner" id="b7">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Craftline</span></div>
+    <div class="left">
+      <div class="pill">Collection lists</div>
+      <h2>Gather it <em>together.</em></h2>
+      <p class="lead">Lists of what your group is after – the Tier 0.5 quest line, say. Craftline counts everyone's bags and bank, prices the rest, shows who can craft it and orders it with one click.</p>
+      <p class="foot">Per player or for the group · choose whose bags count · import and share as text</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:650px">
+        <div class="title"><img src="../../media/icon-400.png"><b>Craftline</b><i>0.3.4</i><span class="x">×</span></div>
+        <div class="nav"><span>Shop</span><span class="on">Lists</span><span>Writs</span><span>Orders</span><span>Sales</span><span class="st">Group: 4 online</span></div>
+        <div class="lst">
+          <h3 style="margin-bottom:2px">Tier 0.5 warrior</h3>
+          <div style="color:var(--muted); font-size:11px; margin-bottom:8px">Tier 0.5 quest line</div>
+          <div style="display:flex; gap:5px; margin-bottom:9px; flex-wrap:wrap">
+            <span class="pl on">Per player: on</span>
+            <span class="pl on"><span class="box on"></span>Thorgar</span><span class="pl on"><span class="box on"></span>Alex</span><span class="pl"><span class="box"></span>Elara</span>
+            <span class="pl" style="margin-left:auto">Have: 2 of 3</span>
+          </div>
+          <div class="cl h"><span>Item</span><span>Have / need</span><span>Crafter</span><span style="text-align:right">Still costs</span></div>
+          <div class="cl"><span><span style="color:var(--q1)">Stonescale Oil</span><span class="why">10 per player x 2 = 20</span></span><span><span style="color:var(--green)">14</span> / 20</span><span>Elara (2)</span><span class="r">1<span style="color:#c7c7cf">g</span> 80<span style="color:#c7c7cf">s</span></span></div>
+          <div class="cl"><span><span style="color:var(--q1)">Gold Bar</span><span class="why">Step 2: Anthion's Strange Request</span></span><span><span style="color:var(--green)">8</span> / 8</span><span style="color:var(--muted)">–</span><span class="r" style="color:var(--green); font-family:Inter; font-weight:600">done</span></div>
+          <div class="cl"><span><span style="color:var(--q2)">Frost Oil</span><span class="why">5 per player x 2 = 10</span></span><span><span style="color:var(--gold)">3</span> / 10</span><span>Elara</span><span class="r">5<span style="color:#c7c7cf">g</span> 25<span style="color:#c7c7cf">s</span>*</span></div>
+          <div class="cl"><span><span style="color:var(--q3)">Thorium Widget</span><span class="why">4 per player x 2 = 8</span></span><span><span style="color:var(--red)">0</span> / 8</span><span>Mirelle</span><span class="r">9<span style="color:#c7c7cf">g</span> 60<span style="color:#c7c7cf">s</span></span></div>
+          <div class="btns" style="margin-top:10px"><span class="btn on">Order from a crafter</span><span class="btn">Add to list</span><span class="btn">Import / share as text</span></div>
+        </div>
+      </div>
+      <div class="chat" style="right:-6px; bottom:30px"><b>Craftline</b>: Thorgar added 6× Stonescale Oil to "Tier 0.5 warrior".</div>
     </div>
   </div>
 </section>

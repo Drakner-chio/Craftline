@@ -58,6 +58,8 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - Your rating from all your customers
 - A chat line when a new order comes in (can be turned off)
 
+![Every writ. One trip per zone.](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-6.jpg)
+
 ### Craftsman's Writs
 
 - All 149 writs of WoW Forever with the item each one wants, **grouped by where the customer is** – plan one trip per zone
@@ -65,6 +67,8 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - Filters for rank, profession, what your group can craft, your own writs and writs you have completed
 - **Never buy a writ twice:** every writ can be completed once per character – see which ones each of your characters has completed, who can still use one and who already owns it – right in the list and in the writ tooltip at the auction house
 - Map pin for the customer; unknown customers are learned when you accept or hand in a writ
+
+![Gather it together.](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-7.jpg)
 
 ### Collection lists
 
@@ -75,7 +79,7 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - Add items by name or item ID, by **shift-click** on any item, or with *Add to a collection list* on a shop item
 - Shared with the group – everyone can add and change lines
 - **Per player**: tick who needs the items, quantities add up per player
-- **Import and share as text** – paste a list from Discord or a guide, copy yours to share it
+- **Import and share as text** – paste a list from a chat or a guide, copy yours to share it
 
 ### Alts and syncing
 

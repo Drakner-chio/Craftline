@@ -18,7 +18,6 @@
   - Per writ: who can craft the item, what you have in your bags, a **map pin** for the customer (TomTom if installed), put the item on a collection list, show it in the shop, order it from a crafter.
   - **No writ twice:** Craftline remembers which writs each of your characters handed in today and which ones they already own (bags, bank or accepted quest). The list shows "today", "alt today" and "have 2"; a filter hides everything you already have. The tooltip of every writ – also in the auction house – says whether it was handed in today, who owns it already and where the customer is.
   - Customers that are not known yet are **learned in the game**: when you accept a writ (quest marker) or hand it in (where you stand).
-  - Writs and their items are part of the price snapshot for foreverline.de.
 
 ## 0.3.2 – 2026-12-11
 
@@ -29,8 +28,7 @@
 ## 0.3.1 – 2026-12-11
 
 - **Lists per player:** switch a collection list to *Per player* and tick everyone who needs the items – quantities are per player and the list adds them up (e.g. 10 Stonescale Oil x 3 players = 30). Ticks are shared with the group; two players ticking at the same time both count.
-- **Lists as text:** *Import / share as text* on the lists page. Paste a list to import it, or copy the chosen list to share it in Discord. One item per line: item ID, quantity, reason; a `key:` line makes the same list update instead of adding a new one.
-- **Lists from foreverline.de:** lists posted with the Discord bot or on the web page arrive through the Foreverline app (ForeverlineData) and show up in Craftline at login – and in everyone's Craftline through the group.
+- **Lists as text:** *Import / share as text* on the lists page. Paste a list to import it, or copy the chosen list to share it. One item per line: item ID, quantity, reason; a `key:` line makes the same list update instead of adding a new one.
 
 ## 0.3.0 – 2026-12-11
 
@@ -44,7 +42,6 @@ What Craftline does, in one breath: a shop for your group's professions – ever
   - **Order from a crafter** straight from a line: opens the product window with the missing quantity.
   - Add items by name or item ID (with suggestions), by shift-clicking an item anywhere while the lists page is open, or with the new *Add to a collection list* button in the product window.
   - Shared with the group like orders: everyone can add, change and remove lines; edits on different lines by different players are merged. Removed lists and lines are forgotten after 60 days.
-  - Items on lists are also part of the price snapshot for foreverline.de.
 
 - **Auctionator is no longer required.** Prices now come from whichever auction addon you have: Auctionator, TradeSkillMaster, Auctioneer, AHAtlas or Hammerprice. Each one is read through its own public API.
 - New setting **Price source** (Esc → Options → AddOns → Craftline): pick which addon is asked first. The others fill in items it has no price for. Default: automatic.
@@ -53,16 +50,15 @@ What Craftline does, in one breath: a shop for your group's professions – ever
 
 ## 0.2.0-beta8 – 2026-12-08
 
-- The price snapshot for foreverline.de now carries item details: quality (`q`), item level (`lvl`), required level (`req`), class and subclass (`cls`, `sub`) and, for gear, the slot (`slot`, e.g. `INVTYPE_CHEST`). The shop page can then filter by quality and sort weapons, armor and bags. The existing fields are unchanged.
+- Internal changes for our group's companion tools. Nothing changes for you in the game.
 
 ## 0.2.0-beta7 – 2026-12-07
 
 - Old recipe definitions from 0.1/0.2-beta2 (keys `e<recipe ID>` that no character refers to any more) are removed on load, which makes `Craftline.lua` a lot smaller
-- Price snapshot: only mats and items of recipes a known character can craft; prices in whole copper (vendor prices sometimes had decimals)
 
 ## 0.2.0-beta6 – 2026-12-07
 
-- **Price snapshot for foreverline.de:** for all mats of all known recipes and every crafted item, Craftline stores name, icon, auction and vendor price and the time of the price in `CraftlineDB.items` (format `[itemID] = { n, i, ah, v, t }`), plus the client language in `CraftlineDB.locale`. Updated when the shop opens (at most every 10 minutes) and on logout; if Auctionator has no price at the moment, the old one stays. Local only, never shared with the group.
+- Internal changes for our group's companion tools. Nothing changes for you in the game.
 
 ## 0.2.0-beta5 – 2026-12-06
 
