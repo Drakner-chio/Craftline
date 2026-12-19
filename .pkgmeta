@@ -13,6 +13,7 @@ optional-dependencies:
 
 ignore:
   - README.md
+  - CLAUDE.md
   - tests
   - tools
   - docs
