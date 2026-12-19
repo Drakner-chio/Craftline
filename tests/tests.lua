@@ -101,7 +101,7 @@ test("only own globals are written (taint)", function()
     reset()
     local c = client("Drakner")
     local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
-        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+        CraftlineAPI = true, Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
     for _, name in ipairs(c.writes) do
         if not allowed[name] then error("wrote global " .. name) end
     end
@@ -1049,7 +1049,7 @@ test("collection lists page: add box, shift-click, shop button, order", function
         eq(ns.Shop.filter.search, "Wollstoff")
     end)
     local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
-        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+        CraftlineAPI = true, Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
     for _, name in ipairs(c.writes) do
         if not allowed[name] then error("wrote global " .. name) end
     end
@@ -1238,10 +1238,35 @@ test("the window: every tab, the product window and an order", function()
     end)
     -- nothing leaked into globals while using the window either
     local allowed = { CraftlineDB = true, SLASH_CRAFTLINE1 = true, SLASH_CRAFTLINE2 = true,
-        Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
+        CraftlineAPI = true, Craftline_OnCompartmentClick = true, Craftline_OnCompartmentEnter = true, Craftline_OnCompartmentLeave = true }
     for _, name in ipairs(c.writes) do
         if not allowed[name] then error("wrote global " .. name) end
     end
+end)
+
+test("API: other addons see crafters and keep a collection list in step", function()
+    reset()
+    local c = client("Drakner")
+    c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1, profs = { alchemy = { rank = 1, max = 75, recipes = { i118 = true } } } }
+    c.db.recipes.i118 = { item = 118, made = 1, prof = "alchemy", reagents = { { 2447, 1 } } }
+    local API = c.env.CraftlineAPI
+    eq(API.version, 1)
+    eq(API.Ready(), true)
+    local cr = as(c, API.Crafters, 118)
+    eq(#cr, 1); eq(cr[1].char, "Elara-Forever"); eq(cr[1].me, false)
+    eq(#as(c, API.Crafters, 999), 0)
+    local id, n = as(c, API.SetList, "Sideline: Drakner", { { id = 118, qty = 2 }, { id = 2447, qty = 10 } }, { replace = true })
+    eq(n, 3)
+    local l = c.ns.Lists.Get(id)
+    eq(l.entries[118].qty, 2); eq(l.entries[2447].qty, 10)
+    -- same name again: same list, exact amounts, lines not sent any more go
+    local id2, n2 = as(c, API.SetList, "Sideline: Drakner", { { id = 118, qty = 1 } }, { replace = true })
+    eq(id2, id); eq(n2, 2)
+    eq(l.entries[118].qty, 1); eq(l.entries[2447].del, true)
+    local _, n3 = as(c, API.SetList, "Sideline: Drakner", { { id = 118, qty = 1 } }, { replace = true })
+    eq(n3, 0)
+    eq(as(c, API.ShowList, id), true)
+    eq(c.db.listSel, id)
 end)
 
 print(string.format("%d passed, %d failed", passed, failures))

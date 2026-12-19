@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 – 2026-12-19
+
+- **Works with Sideline:** Sideline can put your wish list or the items a guide needs on a Craftline collection list ("Sideline: …"), and shows who in your group can craft an item. The list is shared with the group like any other.
+
 ## 0.3.5 – 2026-12-14
 
 - The saved item data now keeps each item's tooltip text as well (read once per item and language).
