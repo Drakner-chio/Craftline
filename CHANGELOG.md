@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7 – 2026-12-21
+
+- German clients that call the profession "Alchemie" instead of "Alchimie" are recognized as well.
+- Collection lists: the last column is now called "Remaining".
+- Smaller wording fixes in the German texts.
+
 ## 0.3.6 – 2026-12-19
 
 - **Works with Sideline:** Sideline can put your wish list or the items a guide needs on a Craftline collection list ("Sideline: …"), and shows who in your group can craft an item. The list is shared with the group like any other.

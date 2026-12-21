@@ -12,7 +12,7 @@ ns.Data = D
 
 -- Profession names as the client shows them -> one key in every language.
 local PROF = {
-    alchemy = { "Alchemy", "Alchimie" },
+    alchemy = { "Alchemy", "Alchimie", "Alchemie" },
     blacksmithing = { "Blacksmithing", "Schmiedekunst" },
     enchanting = { "Enchanting", "Verzauberkunst" },
     engineering = { "Engineering", "Ingenieurskunst" },
