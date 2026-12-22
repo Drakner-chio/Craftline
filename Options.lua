@@ -143,6 +143,7 @@ function O.Build(panel)
     end
     add(L.OPT_MINIMAP, L.OPT_MINIMAP_HELP, "minimapButton", ns.UpdateMinimapButton)
     add(L.OPT_NOTIFY, L.OPT_NOTIFY_HELP, "notify")
+    add(L.OPT_CDNOTIFY, L.OPT_CDNOTIFY_HELP, "cdNotify")
     add(L.OPT_OWNLOOK, L.OPT_OWNLOOK_HELP, "ownLook", function()
         ns.db.look = ns.db.ownLook and "own" or "auto"
         ns.UI.Restyle()

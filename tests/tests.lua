@@ -1203,6 +1203,123 @@ test("craftsman's writs: completed once per character, owned, over all own chara
     eq(added[1], "Craftline")
 end)
 
+test("long profession cooldowns: scan, cast, ready message, twinks, group, items", function()
+    reset()
+    STUB.group = "PARTY"
+    local spellCd, itemCd = {}, {}
+    local DAY2 = 172800
+    local recipes = {
+        [17187] = { name = "Transmutieren: Arkanit", item = 12360, base = DAY2 },
+        [11479] = { name = "Transmutieren: Eisen in Gold", item = 3577, base = DAY2 },
+        [2330] = { name = "Schwacher Heiltrank", item = 118 },
+    }
+    local left = {}
+    local extra = {
+        C_TradeSkillUI = {
+            IsTradeSkillReady = function() return true end,
+            GetBaseProfessionInfo = function() return { professionID = 171, professionName = "Alchimie", skillLevel = 275, maxSkillLevel = 300 } end,
+            GetAllRecipeIDs = function() return { 2330, 11479, 17187 } end,
+            GetRecipeInfo = function(id) return { learned = true, name = recipes[id].name, icon = 1 } end,
+            GetRecipeSchematic = function(id) return { outputItemID = recipes[id].item, quantityMin = 1, reagentSlotSchematics = {
+                { reagentType = 1, required = true, quantityRequired = 1, reagents = { { itemID = 3575 } } } } } end,
+            GetRecipeCooldown = function(id) return left[id] end,
+        },
+        GetSpellBaseCooldown = function(id) return recipes[id] and recipes[id].base and recipes[id].base * 1000 or 0, 0 end,
+        C_Spell = {
+            GetSpellName = function(id) return recipes[id] and recipes[id].name or ("Spell " .. id) end,
+            GetSpellTexture = function() return 1 end,
+            GetSpellCooldown = function(id)
+                local c = spellCd[id]
+                return { startTime = c and c[1] or 0, duration = c and c[2] or 0, isEnabled = true }
+            end,
+        },
+        C_Container = { GetItemCooldown = function(id) local c = itemCd[id]; if c then return c[1], c[2], 1 end return 0, 0, 1 end },
+    }
+    local a = client("Drakner", nil, nil, extra)
+    local b = client("Elara", nil, "MAGE", extra)
+    local CD = a.ns.Cooldowns
+    fire(a, "TRADE_SKILL_LIST_UPDATE")
+    local mine = a.db.cds["Drakner-Forever"]
+    assert(mine, "no cooldowns stored")
+    assert(mine.e.s17187 and mine.e.s11479, "transmutes missing")
+    eq(mine.e.s2330, nil, "a potion has no cooldown")
+    eq(mine.e.s17187.rk, "i12360"); eq(mine.e.s17187.d, DAY2); eq(mine.e.s17187.r, 0)
+    local groups = as(a, CD.Groups, "Drakner-Forever")
+    eq(#groups, 1, "transmutes are one cooldown")
+    eq(groups[1].name, "Transmutieren")
+    eq(as(a, CD.Check), 0, "never on cooldown: nothing to tell")
+
+    -- a transmute: both recipes go on cooldown
+    spellCd[17187] = { STUB.now, DAY2 }; spellCd[11479] = { STUB.now, DAY2 }
+    fire(a, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 17187)
+    local r = mine.e.s17187.r
+    assert(math.abs(r - (STUB.clock + DAY2)) < 5, "ready time " .. tostring(r))
+    assert(math.abs(mine.e.s11479.r - r) < 5, "shared cooldown not seen")
+    assert(as(a, CD.Line, "Drakner-Forever"):find("2T"), as(a, CD.Line, "Drakner-Forever"))
+
+    -- after a login the game says nothing: the time stays
+    spellCd = {}
+    as(a, CD.Refresh)
+    eq(mine.e.s17187.r, r)
+    -- the open window says ready early (a reset): believed
+    fire(a, "TRADE_SKILL_LIST_UPDATE")
+    assert(mine.e.s17187.r <= STUB.clock, "window said ready")
+    -- cooling down again, the window counts down
+    left[17187], left[11479] = 3600 * 5, 3600 * 5
+    fire(a, "TRADE_SKILL_LIST_UPDATE")
+    r = mine.e.s17187.r
+    assert(math.abs(r - (STUB.clock + 18000)) < 5, "window time " .. tostring(r))
+    eq(as(a, CD.Check), 0, "not ready yet")
+
+    -- the group hears about it
+    STUB.party = { "Elara" }; fire(b, "PLAYER_ENTERING_WORLD")
+    STUB.party = { "Drakner" }; fire(a, "PLAYER_ENTERING_WORLD")
+    deliver({ a, b })
+    local g = as(b, b.ns.Cooldowns.ForRecipe, "Drakner-Forever", "i12360")
+    assert(g, "Elara doesn't see Drakner's cooldown")
+    assert(math.abs(g.r - r) < 5, tostring(g.r) .. " vs " .. tostring(r) .. " mine " .. tostring(mine.e.s17187.r) .. "/" .. tostring(mine.e.s11479.r))
+    -- the shop shows it next to the crafter
+    as(b, function()
+        b.ns.UI.Show("crafters")
+        b.ns.Shop.Open("i12360")
+        b.ns.Shop.RenderProduct()
+    end)
+
+    -- five hours later: ready, told once
+    STUB.clock, STUB.now = STUB.clock + 18010, STUB.now + 18010
+    STUB.lastPrint = nil
+    eq(as(a, CD.Check), 1)
+    assert(STUB.lastPrint and STUB.lastPrint:find("Transmutieren"), tostring(STUB.lastPrint))
+    eq(as(a, CD.Check), 0, "told twice")
+    -- nobody else is told about Drakner's cooldown
+    eq(as(b, b.ns.Cooldowns.Check), 0)
+
+    -- a twink's cooldown ready while playing the main
+    a.db.cds["Drakbank-Forever"] = { acc = a.db.account, u = 1, e = { s18560 = { r = STUB.clock - 60, d = 345600, prof = "tailoring", n = "Mondstoff", rk = "i14342" } } }
+    eq(as(a, CD.Check), 1)
+    assert(STUB.lastPrint:find("Drakbank"), STUB.lastPrint)
+    -- switched off: still marked, no message
+    a.db.cdNotify = false
+    a.db.cds["Drakbank-Forever"].e.s18560.r = STUB.clock - 30
+    STUB.lastPrint = nil
+    eq(as(a, CD.Check), 1); eq(STUB.lastPrint, nil)
+    a.db.cdNotify = true
+
+    -- an item with a use cooldown (Salt Shaker)
+    STUB.bags[15846] = 1
+    itemCd[15846] = { STUB.now, 259200 }
+    fire(a, "BAG_UPDATE_COOLDOWN")
+    local salt = mine.e.i15846
+    assert(salt and math.abs(salt.r - (STUB.clock + 259200)) < 5, "salt shaker")
+    eq(salt.rk, "i15409")
+
+    -- someone else's old cooldowns are forgotten after 60 days
+    b.db.cds["Alt-Forever"] = { acc = "acc-x", u = STUB.clock - 61 * 86400, e = {} }
+    as(b, b.ns.Cooldowns.Prune)
+    eq(b.db.cds["Alt-Forever"], nil)
+    assert(b.db.cds["Drakner-Forever"], "fresh one kept")
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

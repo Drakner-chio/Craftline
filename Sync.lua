@@ -13,6 +13,8 @@ local _, ns = ...
 --                                    whose item counts I know "acc~time,…"
 --   K^1^list                         one collection list (Lists.Encode)
 --   W^1^acc^time^counts              how many listed items account acc owns
+--   Y^1^acc^time^cooldowns           long profession cooldowns of account acc's
+--                                    characters (Cooldowns.Encode)
 -- Everyone stores what they hear, so the group shares one copy, and a twink's
 -- recipes stay known after that player logs over to their main.
 local Sync = {}
@@ -62,6 +64,7 @@ function Sync.Hello(force)
     send("H", PROTO, ns.db.account, (ns.Me()), ns.Esc(ns.version), table.concat(digest, ","))
     Sync.SendDigest()
     Sync.SendListDigest()
+    Sync.SendCooldowns()
 end
 
 function Sync.EncodeChar(full)
@@ -158,6 +161,11 @@ end
 -- Receiving
 -- ---------------------------------------------------------------------------
 local changedCb
+function Sync.SendCooldowns()
+    local u, text = ns.Cooldowns.Encode()
+    if u then send("Y", PROTO, ns.db.account, tostring(u), text) end
+end
+
 function Sync.OnChange(fn) changedCb = fn end
 local function changed(what, data) if changedCb then changedCb(what, data) end end
 
@@ -306,6 +314,10 @@ end
 function H.W(_, f)
     local acc, u = f[3], tonumber(f[4])
     if acc and u and ns.Lists.MergeHave(acc, u, ns.Lists.DecodeCounts(f[5])) then changed("have", acc) end
+end
+
+function H.Y(_, f)
+    if ns.Cooldowns.Merge(f[3], tonumber(f[4]), f[5]) then changed("cooldowns", f[3]) end
 end
 
 function Sync.Handle(sender, msg)

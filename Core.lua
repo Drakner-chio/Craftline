@@ -183,6 +183,7 @@ ns.defaults = {
     look = "auto",
     ownLook = false,
     notify = true,          -- chat line when an order for you comes in or changes
+    cdNotify = true,        -- chat line and sound when a long profession cooldown is ready
     tipPercent = 10,        -- suggested tip on top of the mat cost when the crafter buys the mats
 }
 
@@ -202,7 +203,7 @@ function ns.InitDB()
     for k, v in pairs(ns.defaults) do
         if ns.db[k] == nil then ns.db[k] = v end
     end
-    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart", "items", "lists", "haves", "bags", "writZones", "writsOwn", "writsDone" }) do
+    for _, k in ipairs({ "chars", "recipes", "orders", "accounts", "cart", "items", "lists", "haves", "bags", "writZones", "writsOwn", "writsDone", "cds" }) do
         ns.db[k] = type(ns.db[k]) == "table" and ns.db[k] or {}
     end
     -- one id per WoW account (all characters share this file): it groups mains and alts

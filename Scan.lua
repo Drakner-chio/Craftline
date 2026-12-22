@@ -131,6 +131,8 @@ local function readModern(t)
                     item = type(out) == "table" and ns.Num(out.itemID) or nil
                 end
                 if item == 0 then item = nil end
+                -- long cooldowns (transmutes, Mooncloth …)
+                ns.Cooldowns.FromRecipe(recipeID, prof, ns.Str(info.name), item)
                 local reagents, ok = {}, true
                 for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
                     local required = slot.required ~= false and (slot.reagentType == nil or slot.reagentType == BASIC)

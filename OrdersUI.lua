@@ -387,7 +387,7 @@ UI.pages.sales = { label = "TAB_SALES", build = buildSales, render = renderSales
 ---------------------------------------------------------------------------
 -- Crafters: every player with their characters and professions
 ---------------------------------------------------------------------------
-local CR_COLS = { { 12, 220, "LEFT" }, { 236, 420, "LEFT" }, { 660, 110, "RIGHT" } }
+local CR_COLS = { { 12, 190, "LEFT" }, { 206, 270, "LEFT" }, { 480, 232, "LEFT" }, { 716, 54, "RIGHT" } }
 
 local function buildCrafters(page)
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
@@ -395,7 +395,7 @@ local function buildCrafters(page)
     page.note:SetPoint("TOPLEFT", 14, -10)
     page.note:SetWidth(770)
     page.note:SetWordWrap(true)
-    local head = UI.Header(page, CR_COLS, { L.COL_PLAYER, L.PROFESSIONS, L.COL_RECIPES })
+    local head = UI.Header(page, CR_COLS, { L.COL_PLAYER, L.PROFESSIONS, L.COL_COOLDOWNS, L.COL_RECIPES })
     head:SetPoint("TOPLEFT", 12, -46)
     head:SetPoint("TOPRIGHT", -12, -46)
     page.list = UI.List(page, CR_COLS, 16)
@@ -433,7 +433,7 @@ local function renderCrafters(page)
         local name = ns.Data.AccountName(acc)
         local tag = acc == ns.db.account and UI.Colored(L.YOU, C.accent) or (ns.Sync.IsOnline(acc) and UI.Prime() or "")
         local avg, n = ns.Orders.Rating(acc)
-        items[#items + 1] = { cells = { "|cffffffff" .. name .. "|r  " .. tag, avg and UI.Stars(avg, n) or "", "" } }
+        items[#items + 1] = { cells = { "|cffffffff" .. name .. "|r  " .. tag, avg and UI.Stars(avg, n) or "", "", "" } }
         for _, full in ipairs(ns.Data.CharsOf(acc)) do
             local c = ns.db.chars[full]
             local profs = {}
@@ -446,7 +446,7 @@ local function renderCrafters(page)
             local charName = UI.ClassColored(ns.Bare(full), c.class)
             if ns.Bare(full) ~= name then charName = charName .. " |cff9aa0aa" .. L.TWINK .. "|r" end
             items[#items + 1] = {
-                cells = { "    " .. charName, table.concat(texts, ", "), tostring(ns.Data.RecipeCount(full)) },
+                cells = { "    " .. charName, table.concat(texts, ", "), ns.Cooldowns.Line(full), tostring(ns.Data.RecipeCount(full)) },
             }
             -- own characters: one row per profession so one can be forgotten
             if acc == ns.db.account then
@@ -454,7 +454,7 @@ local function renderCrafters(page)
                     local sel = { char = full, prof = p.prof }
                     local isSel = page.selected and page.selected.char == full and page.selected.prof == p.prof
                     items[#items + 1] = {
-                        cells = { "", UI.Colored("› " .. p.text, C.muted), "" },
+                        cells = { "", UI.Colored("› " .. p.text, C.muted), "", "" },
                         selected = isSel,
                         onClick = function() page.selected = sel; page.forget.armed = nil; UI.Render() end,
                     }

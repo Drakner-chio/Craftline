@@ -43,6 +43,7 @@ local function scanSoon(kind)
             ns.Sync.SendChar((ns.Me()))
             ns.UI.RenderSoon()
         end
+        if ns.Cooldowns.Commit() then ns.UI.RenderSoon() end
     end
     if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(0.5, run) else run() end
 end
@@ -56,7 +57,12 @@ pump:SetScript("OnUpdate", function(_, elapsed)
     cleanAcc = cleanAcc + acc
     acc = 0
     ns.Comm.Pump()
-    if cleanAcc > 30 then cleanAcc = 0; ns.Comm.Clean() end
+    if cleanAcc > 30 then
+        cleanAcc = 0
+        ns.Comm.Clean()
+        -- a long profession cooldown ready again?
+        if ns.Cooldowns.Check() > 0 then ns.UI.RenderSoon() end
+    end
 end)
 
 local events = CreateFrame("Frame")
@@ -70,6 +76,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Orders.Prune()
         ns.Data.PruneDefs()
         ns.Lists.Prune()
+        ns.Cooldowns.Prune()
         ns.Comm.Init()
         ns.Sync.Init()
         ns.Sync.OnChange(onSync)
@@ -89,7 +96,10 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
             "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE",
             "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE",
             "MERCHANT_SHOW", "MERCHANT_UPDATE", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
-            "QUEST_ACCEPTED", "QUEST_TURNED_IN" })
+            "QUEST_ACCEPTED", "QUEST_TURNED_IN", "BAG_UPDATE_COOLDOWN" })
+        -- casts: only the player's own (a raid sends many)
+        if self.RegisterUnitEvent then pcall(self.RegisterUnitEvent, self, "UNIT_SPELLCAST_SUCCEEDED", "player")
+        else ns.RegisterEvents(self, { "UNIT_SPELLCAST_SUCCEEDED" }) end
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then
@@ -105,6 +115,13 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         end
         ns.Lists.CountSoon()
         ns.Writs.ScanSoon()
+        -- cooldowns: what the game says after the login, then what got ready while away
+        local function cds()
+            ns.Cooldowns.Refresh()
+            ns.Cooldowns.Check()
+            ns.UI.RenderSoon()
+        end
+        if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(5, cds) else cds() end
         -- the first roster check after a login or /reload says hello to the group
         ns.Sync.Roster()
     elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
@@ -112,6 +129,15 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         scanSoon("trade")
     elseif event == "CRAFT_SHOW" or event == "CRAFT_UPDATE" then
         scanSoon("craft")
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        -- (unit, castGUID, spellID)
+        if arg1 == "player" and ns.Num(arg3) then
+            local id = ns.Num(arg3)
+            local function run() if ns.Cooldowns.OnCast(id) then ns.UI.RenderSoon() end end
+            if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(1, run) else run() end
+        end
+    elseif event == "BAG_UPDATE_COOLDOWN" then
+        if ns.Cooldowns.Refresh() then ns.UI.RenderSoon() end
     elseif event == "CHAT_MSG_ADDON" then
         ns.Comm.Receive(arg1, arg2, arg3, arg4)
     elseif event == "GROUP_ROSTER_UPDATE" then
@@ -167,6 +193,14 @@ SlashCmdList["CRAFTLINE"] = function(msg)
         ns.UI.Show("sales")
     elseif cmd == "crafter" or cmd == "crafters" then
         ns.UI.Show("crafters")
+    elseif cmd == "cd" or cmd == "cds" or cmd == "cooldowns" then
+        ns.Cooldowns.Refresh()
+        local any = false
+        for _, full in ipairs(ns.Data.CharsOf(ns.db.account)) do
+            local line = ns.Cooldowns.Line(full)
+            if line ~= "" then any = true; ns.Print(ns.Bare(full) .. ": " .. line) end
+        end
+        if not any then ns.Print(L.CD_NONE) end
     elseif cmd == "sync" then
         ns.Sync.Hello(true)
     elseif cmd == "minimap" then

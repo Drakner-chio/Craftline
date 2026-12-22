@@ -747,7 +747,11 @@ function Shop.RenderProduct(light)
         local market = ns.Price.Market(def)
         if market then info[#info + 1] = L.MARKET .. " " .. ns.FormatMoney(market) end
         local own = ns.Data.CanCraft(ns.db.account, state.key)
-        if own then info[#info + 1] = UI.Colored(string.format(L.YOU_CAN, ns.Bare(own)), UI.S.green) end
+        if own then
+            info[#info + 1] = UI.Colored(string.format(L.YOU_CAN, ns.Bare(own)), UI.S.green)
+            local cd = ns.Cooldowns.ForRecipe(own, state.key)
+            if cd then info[#info + 1] = L.CD_YOURS .. " " .. ns.Cooldowns.Label(cd, true) end
+        end
         prod.market:SetText(table.concat(info, "\n"))
 
         -- crafters: anyone first, then everyone who can
@@ -769,6 +773,9 @@ function Shop.RenderProduct(light)
                     local ravg, rn = ns.Orders.Rating(o.seller)
                     if ravg then text = text .. "  " .. UI.Stars(ravg, rn, true) end
                     if o.online then text = text .. "  " .. UI.Express() end
+                    -- a long cooldown on this recipe: ready or how long still
+                    local cd = ns.Cooldowns.ForRecipe(o.crafter, state.key)
+                    if cd then text = text .. "  " .. L.CD_SHORT .. " " .. ns.Cooldowns.Label(cd, true) end
                 end
                 b:SetText(text)
                 b:SetPrimary(state.seller == o.seller and state.crafter == o.crafter)

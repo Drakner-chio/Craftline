@@ -57,6 +57,7 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - See which mats you're missing and a **shopping list** for everything you buy yourself
 - Your rating from all your customers
 - A chat line when a new order comes in (can be turned off)
+- **Profession cooldowns**: transmutes, Mooncloth, Salt Shaker … for all your characters. A chat line, sound and raid warning when one is ready again – also for your alts. The Crafters page and the product page show who in the group has their cooldown ready.
 
 ![Every writ. One trip per zone.](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-6.jpg)
 
@@ -98,7 +99,7 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 
 ### Commands
 
-`/craftline` or `/crl` – shop · `/crl <text>` – search · `/crl orders` · `/crl sales` · `/crl crafters` · `/crl sync` · `/crl options` · `/crl version`
+`/craftline` or `/crl` – shop · `/crl <text>` – search · `/crl orders` · `/crl sales` · `/crl crafters` · `/crl cd` · `/crl sync` · `/crl options` · `/crl version`
 
 Prices come from the auction addon you already use: **Auctionator**, **TradeSkillMaster**, **Auctioneer**, **AHAtlas** or **Hammerprice** (pick which one goes first in the settings). None installed? Craftline still remembers vendor prices for mats whenever you open a merchant.
 

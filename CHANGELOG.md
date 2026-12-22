@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.8 – 2026-12-22
+
+- **Profession cooldowns.** Craftline now keeps track of the long profession cooldowns (transmutes, Mooncloth, Salt Shaker and any other cooldown of an hour or more) for every character of your account.
+  - When one is ready again you get a chat line, a sound and a raid warning – also for your alts, at the next login if it got ready while you were away. Can be turned off in the settings ("Cooldown messages").
+  - Transmutes that share one cooldown are shown as one.
+  - The **Crafters** page has a new "Cooldowns" column: ready, or how long it still takes – for your characters and for the group's crafters.
+  - On the product page each crafter shows whether their cooldown for that item is ready, so you can order from someone who can craft it right now.
+  - `/crl cd` lists the cooldowns of all your characters.
+  - Open each profession once per character so Craftline learns which recipes have a cooldown.
+
 ## 0.3.7 – 2026-12-21
 
 - German clients that call the profession "Alchemie" instead of "Alchimie" are recognized as well.
