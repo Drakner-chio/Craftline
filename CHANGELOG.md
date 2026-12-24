@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9 – 2026-12-24
+
+- The addon now shows up in its own category in the AddOn list, together with the author's other addons.
+
 ## 0.3.8 – 2026-12-22
 
 - **Profession cooldowns.** Craftline now keeps track of the long profession cooldowns (transmutes, Mooncloth, Salt Shaker and any other cooldown of an hour or more) for every character of your account.
