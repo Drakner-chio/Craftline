@@ -387,7 +387,7 @@ UI.pages.sales = { label = "TAB_SALES", build = buildSales, render = renderSales
 ---------------------------------------------------------------------------
 -- Crafters: every player with their characters and professions
 ---------------------------------------------------------------------------
-local CR_COLS = { { 12, 190, "LEFT" }, { 206, 270, "LEFT" }, { 480, 232, "LEFT" }, { 716, 54, "RIGHT" } }
+local CR_COLS = { { 12, 190, "LEFT" }, { 206, 200, "LEFT" }, { 410, 300, "LEFT" }, { 716, 54, "RIGHT" } }
 
 local function buildCrafters(page)
     local T, C, L = ns.Theme, ns.Theme.C, ns.L
@@ -441,24 +441,29 @@ local function renderCrafters(page)
                 profs[#profs + 1] = { prof = prof, text = ns.Data.ProfName(prof) .. ((p.rank and p.rank > 0) and (" " .. p.rank .. "/" .. (p.max or "?")) or "") }
             end
             table.sort(profs, function(a, b) return a.text < b.text end)
-            local texts = {}
-            for _, p in ipairs(profs) do texts[#texts + 1] = p.text end
             local charName = UI.ClassColored(ns.Bare(full), c.class)
             if ns.Bare(full) ~= name then charName = charName .. " |cff9aa0aa" .. L.TWINK .. "|r" end
-            items[#items + 1] = {
-                cells = { "    " .. charName, table.concat(texts, ", "), ns.Cooldowns.Line(full), tostring(ns.Data.RecipeCount(full)) },
-            }
-            -- own characters: one row per profession so one can be forgotten
-            if acc == ns.db.account then
-                for _, p in ipairs(profs) do
+            -- one line per profession, its cooldowns next to it; nothing cut off
+            local known = {}
+            for _, p in ipairs(profs) do known[p.prof] = true end
+            local own = acc == ns.db.account
+            local rest = ns.Cooldowns.Line(full, false, known)
+            for i, p in ipairs(profs) do
+                local cd = ns.Cooldowns.Line(full, p.prof)
+                if i == 1 and rest ~= "" then cd = cd ~= "" and (cd .. ", " .. rest) or rest end
+                local item = {
+                    cells = { i == 1 and ("    " .. charName) or "", p.text, cd, i == 1 and tostring(ns.Data.RecipeCount(full)) or "" },
+                }
+                -- own characters: click a profession to forget it
+                if own then
                     local sel = { char = full, prof = p.prof }
-                    local isSel = page.selected and page.selected.char == full and page.selected.prof == p.prof
-                    items[#items + 1] = {
-                        cells = { "", UI.Colored("› " .. p.text, C.muted), "", "" },
-                        selected = isSel,
-                        onClick = function() page.selected = sel; page.forget.armed = nil; UI.Render() end,
-                    }
+                    item.selected = page.selected and page.selected.char == full and page.selected.prof == p.prof
+                    item.onClick = function() page.selected = sel; page.forget.armed = nil; UI.Render() end
                 end
+                items[#items + 1] = item
+            end
+            if #profs == 0 then
+                items[#items + 1] = { cells = { "    " .. charName, "", rest, tostring(ns.Data.RecipeCount(full)) } }
             end
         end
     end

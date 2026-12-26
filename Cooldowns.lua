@@ -284,9 +284,13 @@ function CD.Label(g, short)
 end
 
 -- one line for a character in the crafters list
-function CD.Line(full)
+-- prof: only that profession's cooldowns; false: those of no known profession
+function CD.Line(full, prof, known)
     local parts = {}
-    for _, g in ipairs(CD.Groups(full)) do parts[#parts + 1] = CD.Label(g) end
+    for _, g in ipairs(CD.Groups(full)) do
+        local keep = prof == nil or g.prof == prof or (prof == false and not (known and known[g.prof or ""]))
+        if keep then parts[#parts + 1] = CD.Label(g) end
+    end
     return table.concat(parts, ", ")
 end
 

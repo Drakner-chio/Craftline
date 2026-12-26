@@ -3,6 +3,7 @@
 ## 0.3.9 – 2026-12-26
 
 - Fixed: after restarting the computer, long profession cooldowns could show about 50 days too much (e.g. Mooncloth "50d 4h"). Wrong times already saved are corrected automatically at the next login.
+- Crafters page: every profession now has its own line, with its cooldowns next to it – nothing is cut off any more. Click one of your own professions to forget it, as before.
 - The addon now shows up in its own category in the AddOn list, together with the author's other addons.
 
 ## 0.3.8 – 2026-12-22
