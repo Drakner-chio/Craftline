@@ -20,6 +20,16 @@ CD.ITEMS = { [15846] = { prof = "leatherworking", rk = "i15409" } }   -- Salt Sh
 local function now() return ns.Now() end
 local function gameTime() return ns.Num(ns.Call(_G.GetTime)) or 0 end
 
+-- After a computer restart the game reports the start of long cooldowns
+-- 2^32 ms (49.7 days) off. A cooldown can never have more left than its length.
+local WRAP = 2 ^ 32 / 1000
+local function fixLeft(left, dur)
+    if left and dur and left > dur + 60 then left = left - WRAP end
+    if not left or left <= 0 or (dur and left > dur + 60) then return nil end
+    return left
+end
+CD._fixLeft = fixLeft
+
 -- seconds left on a spell's cooldown (nil if none of an hour or more) and its length
 local function spellLeft(id)
     local start, dur
@@ -32,8 +42,8 @@ local function spellLeft(id)
         start, dur = ns.Num(s), ns.Num(d)
     end
     if not (start and dur) or start <= 0 or dur < CD.MIN then return nil end
-    local left = start + dur - gameTime()
-    if left <= 0 then return nil end
+    local left = fixLeft(start + dur - gameTime(), dur)
+    if not left then return nil end
     return left, dur
 end
 CD._spellLeft = spellLeft
@@ -48,8 +58,8 @@ local function itemLeft(id)
     end
     start, dur = ns.Num(start), ns.Num(dur)
     if not (start and dur) or start <= 0 or dur < CD.MIN then return nil end
-    local left = start + dur - gameTime()
-    if left <= 0 then return nil end
+    local left = fixLeft(start + dur - gameTime(), dur)
+    if not left then return nil end
     return left, dur
 end
 
@@ -88,6 +98,19 @@ function CD.Set(full, key, info, sure)
         if info[f] ~= nil and e[f] ~= info[f] then e[f] = info[f]; changed = true end
     end
     local r = info.r and math.floor(info.r + 0.5)
+    local t, d = now(), e.d
+    -- more left than the cooldown is long: the 49.7-day error, never true
+    if r and d and r > t + d + 60 then
+        r = r - WRAP
+        if r > t + d + 60 then r = nil end
+        if r then r = math.floor(r + 0.5) end
+    end
+    if d and (e.r or 0) > t + d + 60 then
+        -- an old wrong time (saved before this was fixed): repair it
+        local fixed = math.floor(e.r - WRAP + 0.5)
+        e.r = (fixed <= t + d + 60) and fixed or 0
+        changed = true
+    end
     if r then
         -- a few seconds either way are the same cooldown
         if sure then
@@ -364,15 +387,29 @@ function CD.Merge(acc, u, text)
         if full ~= "" and key and key:match("^[si]%d+$") and r then
             local c = ns.db.cds[full] or { acc = acc, u = u, e = {} }
             ns.db.cds[full] = c
+            -- someone on an older version may still send the 49.7-day error
+            if d and d > 0 and r > now() + d + 60 then
+                r = math.floor(r - WRAP + 0.5)
+                if r > now() + d + 60 then r = 0 end
+            end
             c.e[key] = { r = r, d = d ~= 0 and d or nil, prof = f[5] ~= "" and f[5] or nil, rk = f[6] ~= "" and f[6] or nil }
         end
     end
     return true
 end
 
--- other accounts' cooldowns nobody has heard of in 60 days go
+-- other accounts' cooldowns nobody has heard of in 60 days go;
+-- our own impossible times (more left than the cooldown is long) are repaired
 function CD.Prune()
     local t = now()
+    for full, c in pairs(ns.db.cds) do
+        if type(c) == "table" and c.acc == ns.db.account then
+            for key, e in pairs(c.e or {}) do
+                if e.d and (e.r or 0) > t + e.d + 60 then CD.Set(full, key, {}) end
+            end
+        end
+    end
+    CD.Commit()
     for full, c in pairs(ns.db.cds) do
         if type(c) ~= "table" or (c.acc ~= ns.db.account and t - (c.u or 0) > 60 * 86400) then ns.db.cds[full] = nil end
     end

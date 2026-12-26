@@ -1313,6 +1313,24 @@ test("long profession cooldowns: scan, cast, ready message, twinks, group, items
     assert(salt and math.abs(salt.r - (STUB.clock + 259200)) < 5, "salt shaker")
     eq(salt.rk, "i15409")
 
+    -- after a computer restart the game reports long cooldowns 49.7 days off
+    local WRAP = 2 ^ 32 / 1000
+    spellCd[17187] = { STUB.now + WRAP - 3600, DAY2 }   -- really: 2 days minus 1 hour left
+    spellCd[11479] = spellCd[17187]
+    mine.e.s17187.r, mine.e.s11479.r = 0, 0
+    as(a, CD.Refresh)
+    local want = STUB.clock + DAY2 - 3600
+    assert(math.abs(mine.e.s17187.r - want) < 5, "wrapped start not fixed: " .. (mine.e.s17187.r - STUB.clock))
+    -- a wrong time saved by 0.3.8 is repaired at the next load
+    mine.e.s17187.r = math.floor(want + WRAP)
+    as(a, CD.Prune)
+    assert(math.abs(mine.e.s17187.r - want) < 5, "saved wrong time not repaired")
+    -- and from someone still on the old version
+    eq(as(b, b.ns.Cooldowns.Merge, "acc-y", STUB.clock + 99, "Mortisha-Forever~s18560~" .. math.floor(STUB.clock + 39600 + WRAP) .. "~345600~tailoring~i14342"), true)
+    local m = b.db.cds["Mortisha-Forever"].e.s18560
+    assert(math.abs(m.r - (STUB.clock + 39600)) < 5, "group time not fixed")
+    spellCd = {}
+
     -- someone else's old cooldowns are forgotten after 60 days
     b.db.cds["Alt-Forever"] = { acc = "acc-x", u = STUB.clock - 61 * 86400, e = {} }
     as(b, b.ns.Cooldowns.Prune)
