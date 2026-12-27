@@ -162,6 +162,13 @@ function Snap.Update(force)
     ns.db.locale = ns.Str(ns.Call(_G.GetLocale)) or ns.db.locale
     ns.db.items = type(ns.db.items) == "table" and ns.db.items or {}
     for id in pairs(Snap.ItemIds()) do Snap.UpdateItem(id, now) end
+    -- enchants: where they go, the same for every language ("INVTYPE_WRIST", "WEAPON" …)
+    for key, def in pairs(ns.db.recipes or {}) do
+        if type(def) == "table" and not def.item then
+            local name = def.spell and ns.SpellInfo(def.spell)
+            def.slot = ns.Catalog.EnchantSlot(def, name)
+        end
+    end
     return true
 end
 

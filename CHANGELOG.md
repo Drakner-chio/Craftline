@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.10 – 2026-12-27
+
+- **Enchants by slot:** in the shop the "Slot" filter now works for enchants too – Bracer, Chest, Cloak, Boots, Gloves, Shield, Weapon, Two-hand weapon.
+
 ## 0.3.9 – 2026-12-26
 
 - Fixed: after restarting the computer, long profession cooldowns could show about 50 days too much (e.g. Mooncloth "50d 4h"). Wrong times already saved are corrected automatically at the next login.

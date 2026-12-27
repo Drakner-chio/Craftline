@@ -1338,6 +1338,32 @@ test("long profession cooldowns: scan, cast, ready message, twinks, group, items
     assert(b.db.cds["Drakner-Forever"], "fresh one kept")
 end)
 
+test("enchants: filter by the slot they go on, saved for the web too", function()
+    reset()
+    local a = client("Drakner")
+    as(a, function()
+        local R = { { 10940, 1 } }
+        a.ns.Data.SaveOwn("enchanting", 200, 300, {
+            e7779 = { spell = 7779, prof = "enchanting", name = "Armschiene - Schwache Beweglichkeit", reagents = R },
+            e7857 = { spell = 7857, prof = "enchanting", name = "Brust - Gesundheit", reagents = R },
+            e13529 = { spell = 13529, prof = "enchanting", name = "Enchant 2H Weapon - Lesser Impact", reagents = R },
+            e7788 = { spell = 7788, prof = "enchanting", name = "Enchant Weapon - Minor Striking", reagents = R },
+            e9999 = { spell = 9999, prof = "enchanting", name = "Runenverzierte Kupferrute", reagents = R },
+        })
+    end)
+    local Cat = a.ns.Catalog
+    local list = as(a, Cat.List, { category = "enchant" })
+    local slots = {}
+    for _, sl in ipairs(as(a, Cat.Slots, list)) do slots[sl.slot] = sl.n end
+    eq(slots.INVTYPE_WRIST, 1); eq(slots.INVTYPE_CHEST, 1); eq(slots["2HWEAPON"], 1); eq(slots.WEAPON, 1)
+    eq(#as(a, Cat.List, { category = "enchant", slot = "INVTYPE_WRIST" }), 1)
+    eq(as(a, Cat.SlotName, "WEAPON"), "Waffe")
+    as(a, a.ns.Snapshot.Update, true)
+    eq(a.db.recipes.e7779.slot, "INVTYPE_WRIST")
+    eq(a.db.recipes.e13529.slot, "2HWEAPON")
+    eq(a.db.recipes.e9999.slot, nil)
+end)
+
 test("the window: every tab, the product window and an order", function()
     reset()
     local c = client("Drakner")

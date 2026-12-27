@@ -79,6 +79,8 @@ function Cat.List(filter)
         if def then
             local name, icon, quality, class, level, subclass, equipLoc = Cat.Info(key, def)
             local slot = Cat.SLOT_GROUP[equipLoc] or equipLoc
+            -- enchants: the slot they go on ("Armschiene - …")
+            if not slot and not def.item then slot = Cat.EnchantSlot(def, name) end
             local category = Cat.Category(key, def)
             local crafters = ns.Data.Crafters(key)
             local prime = false
@@ -143,12 +145,43 @@ local SLOT_ORDER = { "INVTYPE_HEAD", "INVTYPE_NECK", "INVTYPE_SHOULDER", "INVTYP
     "INVTYPE_BODY", "INVTYPE_TABARD", "INVTYPE_WRIST", "INVTYPE_HAND", "INVTYPE_WAIST", "INVTYPE_LEGS",
     "INVTYPE_FEET", "INVTYPE_FINGER", "INVTYPE_TRINKET", "INVTYPE_WEAPON", "INVTYPE_WEAPONMAINHAND",
     "INVTYPE_2HWEAPON", "INVTYPE_WEAPONOFFHAND", "INVTYPE_SHIELD", "INVTYPE_HOLDABLE", "INVTYPE_RANGED",
-    "INVTYPE_THROWN", "INVTYPE_AMMO", "INVTYPE_BAG", "INVTYPE_QUIVER" }
+    "INVTYPE_THROWN", "INVTYPE_AMMO", "INVTYPE_BAG", "INVTYPE_QUIVER", "WEAPON", "2HWEAPON" }
 local SLOT_RANK = {}
 for i, s in ipairs(SLOT_ORDER) do SLOT_RANK[s] = i end
 
+-- Enchant recipes say where they go: "Enchant Bracer - Minor Health" (EN),
+-- "Armschiene - Schwache Gesundheit" (DE). Weapon enchants fit every weapon,
+-- so they get their own groups "WEAPON" and "2HWEAPON".
+local ENCHANT_SLOT = {
+    bracer = "INVTYPE_WRIST", armschiene = "INVTYPE_WRIST", bracers = "INVTYPE_WRIST",
+    chest = "INVTYPE_CHEST", brust = "INVTYPE_CHEST",
+    cloak = "INVTYPE_CLOAK", umhang = "INVTYPE_CLOAK",
+    boots = "INVTYPE_FEET", stiefel = "INVTYPE_FEET",
+    gloves = "INVTYPE_HAND", handschuhe = "INVTYPE_HAND",
+    shield = "INVTYPE_SHIELD", schild = "INVTYPE_SHIELD",
+    head = "INVTYPE_HEAD", kopf = "INVTYPE_HEAD",
+    shoulder = "INVTYPE_SHOULDER", schulter = "INVTYPE_SHOULDER",
+    legs = "INVTYPE_LEGS", beine = "INVTYPE_LEGS",
+    ring = "INVTYPE_FINGER",
+    weapon = "WEAPON", waffe = "WEAPON",
+    ["2h weapon"] = "2HWEAPON", ["2h-waffe"] = "2HWEAPON", ["2h waffe"] = "2HWEAPON",
+    zweihandwaffe = "2HWEAPON", ["zweihändige waffe"] = "2HWEAPON", ["two-handed weapon"] = "2HWEAPON",
+}
+function Cat.EnchantSlot(def, ...)
+    local names = { ... }
+    names[#names + 1] = def and def.name
+    for _, name in ipairs(names) do
+        if type(name) == "string" then
+            local n = name:lower():gsub("^enchant%s+", ""):gsub("^verzaubern%s*:?%s*", "")
+            local head = n:match("^(.-)%s+%-%s") or n:match("^(.-)%s*:%s")
+            if head and ENCHANT_SLOT[head] then return ENCHANT_SLOT[head] end
+        end
+    end
+    return nil
+end
+
 function Cat.SlotName(slot)
-    return ns.Str(_G[slot]) or ns.L["SLOT_" .. tostring(slot)] or tostring(slot)
+    return ns.L["SLOT_" .. tostring(slot)] or ns.Str(_G[slot]) or tostring(slot)
 end
 
 -- the equip slots among some products: { { slot, name, n } } in body order
