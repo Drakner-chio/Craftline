@@ -69,6 +69,13 @@ Just a bit of fun for your group: trading stays in the normal trade window, noth
 - **Never buy a writ twice:** every writ can be completed once per character – see which ones each of your characters has completed, who can still use one and who already owns it – right in the list and in the writ tooltip at the auction house
 - Map pin for the customer; unknown customers are learned when you accept or hand in a writ
 
+### Find recipes
+
+- Every recipe item of WoW Forever – patterns, plans, formulas, schematics – with **where it comes from**: vendor, mob, dungeon boss, chest, quest or world drop, with the zone
+- **Only the ones nobody in your group knows yet** (your twinks included), by profession and source, and who could learn it
+- Map pin to the vendor or the mobs, put it on a collection list – and with **Sideline**, a farm guide for one recipe or the whole list: vendors and mobs on the shortest way, dungeon bosses as a note
+- Needs **QuestieDB** (optional – without it the page just says so)
+
 ![Gather it together.](https://raw.githubusercontent.com/Drakner-chio/Craftline/main/docs/images/craftline-7.jpg)
 
 ### Collection lists

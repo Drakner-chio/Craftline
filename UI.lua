@@ -28,7 +28,7 @@ UI.S = {
 UI.ROW_H = 22
 local win, pages = nil, {}
 UI.pages = {}   -- id -> { label, build, render }, filled by the page files
-UI.order = { "shop", "cart", "orders", "sales", "crafters", "lists", "writs" }
+UI.order = { "shop", "cart", "orders", "sales", "crafters", "lists", "writs", "recipes" }
 
 function UI.Colored(text, c) return "|cff" .. ns.Theme.Hex(c) .. tostring(text) .. "|r" end
 
@@ -545,9 +545,19 @@ local function build()
     wb:SetPoint("LEFT", nx + 9, 0)
     wb:SetScript("OnClick", function() UI.Show("writs") end)
     UI.navWrits = wb
+    -- the recipe finder (RecipesUI.lua), right after the writs
+    local rb = CreateFrame("Button", nil, nav)
+    rb:SetHeight(26)
+    hoverFill(rb, UI.S.navHi)
+    rb.text = T.Text(rb, L.NAV_RECIPES, 12, UI.S.gold)
+    rb.text:SetPoint("CENTER")
+    rb:SetWidth(math.max(60, (tonumber((rb.text:GetStringWidth())) or 70) + 18))
+    rb:SetPoint("LEFT", wb, "RIGHT", 0, 0)
+    rb:SetScript("OnClick", function() UI.Show("recipes") end)
+    UI.navRecipes = rb
     win.status = T.Text(nav, "", 11, { 0.75, 0.78, 0.84 })
     win.status:SetPoint("RIGHT", -10, 0)
-    win.status:SetPoint("LEFT", wb, "RIGHT", 8, 0)
+    win.status:SetPoint("LEFT", rb, "RIGHT", 8, 0)
     win.status:SetJustifyH("RIGHT")
     if win.status.SetWordWrap then win.status:SetWordWrap(false) end
 
@@ -598,6 +608,10 @@ local function renderBar()
     if UI.navWrits then
         local c = UI.tab == "writs" and { 1, 1, 1 } or UI.S.gold
         UI.navWrits.text:SetTextColor(c[1], c[2], c[3])
+    end
+    if UI.navRecipes then
+        local c = UI.tab == "recipes" and { 1, 1, 1 } or UI.S.gold
+        UI.navRecipes.text:SetTextColor(c[1], c[2], c[3])
     end
 end
 

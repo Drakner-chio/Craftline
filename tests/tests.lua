@@ -1430,5 +1430,87 @@ test("API: other addons see crafters and keep a collection list in step", functi
     eq(c.db.listSel, id)
 end)
 
+test("recipe finder: recipes from QuestieDB, who knows them, where they come from", function()
+    reset()
+    -- 9001 Recipe (alchemy, sold by Npc1), 9002 Pattern (tailoring, mob drop), 9003 Plans (boss in a dungeon),
+    -- 9004 world drop, 118 an ordinary item
+    local items = {
+        [9001] = { name = "Rezept: Kleiner Heiltrank", class = 9, sub = 6, vendors = { 1 } },
+        [9002] = { name = "Muster: Leinenhemd", class = 9, sub = 2, drops = { 2 } },
+        [9003] = { name = "Pläne: Großes Schwert", class = 9, sub = 4, drops = { 3 } },
+        [9004] = { name = "Formel: Verzaubern", class = 9, sub = 8, drops = {} },
+        [118] = { name = "Kleiner Heiltrank", class = 0, sub = 0 },
+    }
+    for i = 1, 20 do items[9004].drops[i] = 100 + i end
+    local npcs = { [1] = { name = "Händlerin", spawns = { [14] = { { 50, 60 } } }, faction = "AH" },
+                   [2] = { name = "Wolf", spawns = { [14] = { { 30, 30 } } } },
+                   [3] = { name = "Boss", spawns = { [99] = { { 40, 40 } } } } }
+    local lib = {
+        RequireContract = function() return true end,
+        Item = {
+            GetAllIds = function() return { 118, 9001, 9002, 9003, 9004 } end,
+            class = function(id) return items[id] and items[id].class end,
+            subClass = function(id) return items[id] and items[id].sub end,
+            name = function(id) return items[id] and items[id].name end,
+            vendors = function(id) return items[id] and items[id].vendors end,
+            npcDrops = function(id) return items[id] and items[id].drops end,
+            objectDrops = function() return nil end,
+            questRewards = function() return nil end,
+        },
+        Npc = {
+            name = function(id) return npcs[id] and npcs[id].name end,
+            spawns = function(id) return npcs[id] and npcs[id].spawns end,
+            friendlyToFaction = function(id) return npcs[id] and npcs[id].faction end,
+        },
+        Support = { Get = function(n)
+            if n == "ZoneDB" then return { private = { areaIdToUiMapId = "return {[14] = 1411, [99] = 9999}" } } end
+        end },
+    }
+    local farmed
+    local c = client("Drakner", nil, "WARRIOR", {
+        LibQuestieDB = lib,
+        UnitFactionGroup = function() return "Horde" end,
+        SidelineAPI = { version = 1, Ready = function() return true end,
+                        FarmGuide = function(list, title) farmed = { list = list, title = title }; return true end },
+    })
+    -- the map names and the dungeon map
+    c.env.C_Map = c.env.C_Map or {}
+    c.env.C_Map.GetMapInfo = function(m) return m == 9999 and { name = "Kloster", mapType = 4 } or { name = "Durotar", mapType = 3 } end
+    as(c, function()
+        local R = c.ns.Recipes
+        R._Reset()
+        eq(R.Ready(), true)
+        eq(#R.All(), 4, "only recipe items")
+        -- someone in the group knows the healing potion
+        c.db.recipes.i118 = { item = 118, prof = "alchemy", name = "Kleiner Heiltrank", reagents = {} }
+        c.db.chars["Elara-Forever"] = { account = "acc-e", stamp = 1,
+            profs = { alchemy = { rank = 120, max = 150, recipes = { i118 = true } }, tailoring = { rank = 40, max = 75, recipes = {} } } }
+        local all = R.List({})
+        eq(#all, 4)
+        local by = {}
+        for _, e in ipairs(all) do by[e.r.id] = e end
+        eq(by[9001].known[1], "Elara")
+        eq(by[9001].src.kind, "vendor"); eq(by[9001].src.vendors[1].zone, "Durotar")
+        eq(by[9002].src.kind, "drop")
+        eq(by[9003].src.kind, "dungeon"); eq(by[9003].src.drops[1].zone, "Kloster")
+        eq(by[9004].src.kind, "world"); eq(by[9004].src.world, 20)
+        eq(R.SourceText(by[9001].src), "verkauft Händlerin (Durotar)")
+        -- only the ones nobody knows; by profession; by source
+        eq(#R.List({ missing = true }), 3)
+        eq(#R.List({ prof = "tailoring" }), 1)
+        eq(#R.List({ kind = "vendor" }), 1)
+        eq(R.Learners("tailoring")[1].char, "Elara")
+        -- the page, then a farm guide through Sideline
+        c.ns.UI.Show("recipes")
+        c.ns.UI.Render()
+        eq(R.FarmGuide({ { id = 9002, count = 1 } }, "Rezepte"), true)
+        eq(farmed.list[1].id, 9002); eq(farmed.title, "Rezepte")
+        local pin
+        c.env.TomTom = { AddWaypoint = function(_, m, x, y) pin = { m, x, y } end }
+        eq(R.Waypoint(by[9001].src), true)
+        eq(pin[1], 1411); eq(pin[2], 0.5)
+    end)
+end)
+
 print(string.format("%d passed, %d failed", passed, failures))
 return failures > 0

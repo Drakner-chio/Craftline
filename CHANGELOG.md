@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.11 – 2026-12-30
+
+- **Find recipes** (new page, next to the writs): every recipe item with where it comes from – vendor, mob, dungeon boss, chest, quest or world drop, with the zone. By default only the ones nobody in your group knows yet; filters for profession, source and your own professions. For each: who already knows it, who could learn it, a map pin, "to a list" and – with Sideline installed – a farm guide for one recipe or the whole list. Needs QuestieDB (optional).
+
 ## 0.3.10 – 2026-12-27
 
 - **Enchants by slot:** in the shop the "Slot" filter now works for enchants too – Bracer, Chest, Cloak, Boots, Gloves, Shield, Weapon, Two-hand weapon.
